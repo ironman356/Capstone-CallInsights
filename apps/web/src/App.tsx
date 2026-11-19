@@ -200,22 +200,22 @@ const PAGE_META: Record<PageKey, { title: string; description: string }> = {
   },
 };
 
-const NAV_ITEMS: Array<[PageKey, string, string]> = [
-  ["overview", "Overview", "Top KPIs, call drivers, and operating picture"],
-  ["results", "Issue Deep Dive", "Explore approaches and evidence within an issue"],
-  ["compare-approaches", "Compare approaches", "Outcomes, call mix, and evidence side by side"],
-  ["approach-matrix", "Approach Effectiveness Matrix", "Compare approach outcomes across issues"],
-  ["approach-portfolio", "Approach Portfolio", "Prioritize approaches using modeled signals"],
-  ["issues", "Issues", "Recurring customer problems and supporting evidence"],
-  ["calls", "Calls", "Representative calls, transcripts, and call detail"],
-  ["solutions", "Story → Solution", "What works, what does not, and how to validate it"],
-  ["strategies", "Action Plans", "Improvement plans and ownership tracking"],
-  ["learning", "Monitoring", "Trend movement, model monitoring, and controls"],
-  ["model-approaches", "Model Approaches", "Side-by-side benchmark methods and measured results"],
-  ["ask-ci", "Ask CI", "Assistant for pages, metrics, and workflow questions"],
-  ["live-command", "Live Command", "War-room brief, evidence routing, and tablet AR scene"],
-  ["governance", "Governance", "Architecture, controls, and audit review"],
-  ["reports", "Reports", "Leadership-ready summary and export package"],
+const NAV_ITEMS: Array<[PageKey, string]> = [
+  ["overview", "Overview"],
+  ["results", "Issue Deep Dive"],
+  ["compare-approaches", "Compare approaches"],
+  ["approach-matrix", "Approach Effectiveness Matrix"],
+  ["approach-portfolio", "Approach Portfolio"],
+  ["issues", "Issues"],
+  ["calls", "Calls"],
+  ["solutions", "Story → Solution"],
+  ["strategies", "Action Plans"],
+  ["learning", "Monitoring"],
+  ["model-approaches", "Model Approaches"],
+  ["ask-ci", "Ask CI"],
+  ["live-command", "Live Command"],
+  ["governance", "Governance"],
+  ["reports", "Reports"],
 ];
 
 function App() {
@@ -644,9 +644,7 @@ function App() {
         }
       }}>
         <div className="brand-block">
-          <p className="brand-kicker">Call Insights</p>
-          <h1>Call intelligence for better servicing.</h1>
-          <p>Understand the patterns behind customer calls, then turn the evidence into a clear next action.</p>
+          <h1>Call Insights</h1>
           <button
             ref={navigationToggleRef}
             type="button"
@@ -661,33 +659,34 @@ function App() {
         </div>
         <div id="workspace-navigation" className={`sidebar-navigation ${navigationOpen ? "is-open" : ""}`}>
           <nav className="dashboard-nav" aria-label="Main navigation">
-            {NAV_ITEMS.map(([key, label, description]) => (
+            {NAV_ITEMS.map(([key, label]) => (
               <button key={key} type="button" className={`nav-card ${page === key ? "active" : ""}`} onClick={() => {
                 navigate(key);
                 setNavigationOpen(false);
                 if (navigationToggleRef.current?.offsetParent) navigationToggleRef.current.focus();
               }} aria-current={page === key ? "page" : undefined}>
                 <strong>{label}</strong>
-                {description ? <span>{description}</span> : null}
               </button>
             ))}
           </nav>
-          <div className="sidebar-summary">
-            <div className="sidebar-summary-row">
-              <span>Top issue</span>
-              <strong>{topIssue?.issue ?? "n/a"}</strong>
+          <div className="sidebar-footer">
+            <div className="sidebar-summary">
+              <div className="sidebar-summary-row">
+                <span>Top issue</span>
+                <strong>{topIssue?.issue ?? "n/a"}</strong>
+              </div>
+              <div className="sidebar-summary-row">
+                <span>Open action plans</span>
+                <strong>{openActionPlans}</strong>
+              </div>
+              <div className="sidebar-summary-row">
+                <span>Last refresh</span>
+                <strong><time dateTime={generatedAt} title={generatedAt}>{new Date(generatedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time></strong>
+              </div>
             </div>
-            <div className="sidebar-summary-row">
-              <span>Open action plans</span>
-              <strong>{openActionPlans}</strong>
+            <div className="sidebar-controls">
+              <button type="button" className="ghost-button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "Switch to light" : "Switch to dark"}</button>
             </div>
-            <div className="sidebar-summary-row">
-              <span>Last refresh</span>
-              <strong><time dateTime={generatedAt} title={generatedAt}>{new Date(generatedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time></strong>
-            </div>
-          </div>
-          <div className="sidebar-controls">
-            <button type="button" className="ghost-button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "Switch to light" : "Switch to dark"}</button>
           </div>
         </div>
       </aside>
