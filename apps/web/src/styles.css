@@ -2455,16 +2455,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   min-height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
-  padding: 20px 0 0;
+  padding: 0;
   border: 0;
   border-right: 1px solid var(--line);
   border-radius: 0;
   background: color-mix(in srgb, var(--bg-soft) 78%, var(--bg));
   box-shadow: none;
 }
-.brand-block { padding: 4px calc(.5rem + 6px) 16px; border-bottom: 1px solid var(--line); }
+.brand-block { padding: 1rem calc(.5rem + 6px); border-bottom: 1px solid var(--line); }
 .brand-kicker, .section-kicker { color: var(--accent); font-weight: 750; letter-spacing: .08em; }
-.brand-block h1 { max-width: 100%; color: var(--text); font-size: 1.1875rem; font-weight: 800; letter-spacing: -.035em; line-height: 1.3; white-space: nowrap; }
+.brand-block h1 { display: flex; align-items: center; gap: .5rem; max-width: 100%; color: var(--text); font-size: 1.1875rem; font-weight: 800; letter-spacing: -.035em; line-height: 1.3; white-space: nowrap; }
+.brand-logo { display: block; width: 2rem; height: 2rem; flex-shrink: 0; padding: 2px; border-radius: 6px; background: #fff; transform: scale(1.25); }
 .dashboard-nav { gap: 2px; align-content: start; min-height: 0; padding: 3px .5rem; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; }
 .nav-card {
   min-height: 36px;
@@ -2522,7 +2523,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 @media (min-width: 1921px) {
   :root { font-size: clamp(16px, calc(8px + 0.416667vw), 20px); }
-  .dashboard-sidebar { padding: 1.25rem 0 0; gap: .75rem; }
+  .dashboard-sidebar { gap: .75rem; }
   .brand-block h1 { max-width: none; }
   .nav-card { padding: .4375rem .5rem; }
   .hero-panel { gap: 1.75rem; padding: 2.125rem; }

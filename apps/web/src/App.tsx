@@ -644,7 +644,10 @@ function App() {
         }
       }}>
         <div className="brand-block">
-          <h1>Call Insights</h1>
+          <h1>
+            <img className="brand-logo" src={`${import.meta.env.BASE_URL}call-insights-logo.svg`} alt="" width="32" height="32" />
+            Call Insights
+          </h1>
           <button
             ref={navigationToggleRef}
             type="button"
