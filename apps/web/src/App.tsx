@@ -1,6 +1,6 @@
 import { Activity as ReactActivity, startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowRight, BrainCircuit, FileDown, GitBranchPlus, Pencil, RefreshCw, ShieldCheck, Sparkles, Target, X } from "lucide-react";
+import { Activity, ArrowRight, BrainCircuit, FileDown, GitBranchPlus, Menu, Pencil, RefreshCw, ShieldCheck, Sparkles, Target, X } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "./api";
 import { pageFromPath, pathFromPage, type PageKey } from "./navigation";
@@ -35,11 +35,11 @@ const CALLS_PER_PAGE = 14;
 const KPI_OPTIONS = ["AHT", "FCR", "Repeat Calls", "Escalation Rate", "Sentiment"];
 const OUTCOME_COLORS = ["#69d2ff", "#8ce99a", "#ffc96c", "#ff8d72", "#b7a1ff"];
 const TONE_COLORS: Record<string, string> = {
-  neutral: "#7cc6ff",
-  info: "#6ad5c2",
-  risk: "#ff8a66",
-  stable: "#84d66e",
-  warning: "#ffc857",
+  neutral: "var(--accent)",
+  info: "var(--accent-alt)",
+  risk: "var(--risk)",
+  stable: "var(--success)",
+  warning: "var(--warn)",
 };
 
 function formatStrategyDate(value: string) {
@@ -129,110 +129,93 @@ function StrategyDeadlineEditor({
   );
 }
 
-const PAGE_META: Record<PageKey, { title: string; description: string; kicker: string }> = {
+const PAGE_META: Record<PageKey, { title: string; description: string }> = {
   "compare-approaches": {
     title: "Compare approaches",
     description: "Compare up to four approaches.",
-    kicker: "",
   },
   results: {
     title: "Issue Deep Dive",
     description: "Explore an issue, inspect agent approaches, and read supporting transcripts.",
-    kicker: "",
   },
   "approach-matrix": {
     title: "Approach Effectiveness Matrix",
     description: "Compare approach outcomes across issues and inspect the evidence behind each signal.",
-    kicker: "",
   },
   "approach-portfolio": {
     title: "Approach Portfolio",
     description: "Explore modeled adoption, consistency, and outcome impact to prioritize approaches.",
-    kicker: "",
   },
   overview: {
     title: "Overview",
     description: "Executive view of call drivers, outcomes, sentiment movement, and active action plans.",
-    kicker: "Executive Summary",
   },
   issues: {
     title: "Issues",
     description: "Track recurring customer problems, supporting evidence, and patterns across calls.",
-    kicker: "Issue Analysis",
   },
   calls: {
     title: "Calls",
     description: "Review representative calls, transcript details, and signal extraction for specific interactions.",
-    kicker: "Call Review",
   },
   solutions: {
     title: "Story → Solution",
     description: "Compare response behaviors within an issue cluster, inspect evidence, and turn promising signals into a valid test.",
-    kicker: "Solution Discovery",
   },
   strategies: {
     title: "Action Plans",
     description: "Manage improvement plans, ownership, and progress against the issues driving performance.",
-    kicker: "Action Management",
   },
   learning: {
     title: "Monitoring",
     description: "See refresh status, control checks, and the operating health of the analytics workflow.",
-    kicker: "Controls & Monitoring",
   },
   "model-approaches": {
     title: "Model Approaches",
     description: "Compare topic-mapping and agent-approach extraction methods on the same frozen benchmark.",
-    kicker: "Model Evaluation",
   },
   "ask-ci": {
     title: "Ask CI",
     description: "Use the assistant to find the right page, explain a metric, or navigate directly to supporting detail.",
-    kicker: "Assistant",
   },
   "live-command": {
     title: "Live Incident Command",
     description: "Leadership-ready incident room with executive brief, change detection, evidence routing, guided answers, and AR field mode.",
-    kicker: "Incident Room",
   },
   field: {
     title: "Field Mode",
     description: "Phone-first issue field with camera-gated AR controls.",
-    kicker: "Field",
   },
   governance: {
     title: "Governance",
     description: "Review architecture, evidence policy, and control surfaces in one governed workspace.",
-    kicker: "Governance",
   },
   "visual-lab": {
     title: "Visual Lab",
     description: "Design exploration workspace.",
-    kicker: "Design Lab",
   },
   reports: {
     title: "Reports",
     description: "Leadership-ready export package with totals, highlights, and issue-level reporting.",
-    kicker: "Reporting",
   },
 };
 
-const NAV_ITEMS: Array<[PageKey, string, string]> = [
-  ["overview", "Overview", "Top KPIs, call drivers, and operating picture"],
-  ["results", "Issue Deep Dive", "Explore approaches and evidence within an issue"],
-  ["compare-approaches", "Compare approaches", "Outcomes, call mix, and evidence side by side"],
-  ["approach-matrix", "Approach Effectiveness Matrix", "Compare approach outcomes across issues"],
-  ["approach-portfolio", "Approach Portfolio", "Prioritize approaches using modeled signals"],
-  ["issues", "Issues", "Recurring customer problems and supporting evidence"],
-  ["calls", "Calls", "Representative calls, transcripts, and call detail"],
-  ["solutions", "Story → Solution", "What works, what does not, and how to validate it"],
-  ["strategies", "Action Plans", "Improvement plans and ownership tracking"],
-  ["learning", "Monitoring", "Trend movement, model monitoring, and controls"],
-  ["model-approaches", "Model Approaches", "Side-by-side benchmark methods and measured results"],
-  ["ask-ci", "Ask CI", "Assistant for pages, metrics, and workflow questions"],
-  ["live-command", "Live Command", "War-room brief, evidence routing, and tablet AR scene"],
-  ["governance", "Governance", "Architecture, controls, and audit review"],
-  ["reports", "Reports", "Leadership-ready summary and export package"],
+const NAV_ITEMS: Array<[PageKey, string]> = [
+  ["overview", "Overview"],
+  ["results", "Issue Deep Dive"],
+  ["compare-approaches", "Compare approaches"],
+  ["approach-matrix", "Approach Effectiveness Matrix"],
+  ["approach-portfolio", "Approach Portfolio"],
+  ["issues", "Issues"],
+  ["calls", "Calls"],
+  ["solutions", "Story → Solution"],
+  ["strategies", "Action Plans"],
+  ["learning", "Monitoring"],
+  ["model-approaches", "Model Approaches"],
+  ["ask-ci", "Ask CI"],
+  ["live-command", "Live Command"],
+  ["governance", "Governance"],
+  ["reports", "Reports"],
 ];
 
 function App() {
@@ -242,6 +225,8 @@ function App() {
     return stored === "light" || stored === "dark" ? stored : "light";
   });
   const [page, setPage] = useState<PageKey>(() => pageFromPath(window.location.pathname));
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const navigationToggleRef = useRef<HTMLButtonElement>(null);
   const [issueFilter, setIssueFilter] = useState("");
   const [callIssueFilter, setCallIssueFilter] = useState("");
   const [callIssueSort, setCallIssueSort] = useState<"issue-asc" | "issue-desc" | "recent" | "oldest">("issue-asc");
@@ -285,11 +270,15 @@ function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#161617" : "#f4f7fb");
     window.localStorage.setItem("ci-theme", theme);
   }, [theme]);
 
   useEffect(() => {
-    const onPopState = () => setPage(pageFromPath(window.location.pathname));
+    const onPopState = () => {
+      setPage(pageFromPath(window.location.pathname));
+      setNavigationOpen(false);
+    };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
@@ -648,42 +637,65 @@ function App() {
     <div className="dashboard-shell">
       <div className="dashboard-glow dashboard-glow-one" />
       <div className="dashboard-glow dashboard-glow-two" />
-      <aside className="dashboard-sidebar">
+      <aside className="dashboard-sidebar" onKeyDown={(event) => {
+        if (event.key === "Escape" && navigationOpen) {
+          setNavigationOpen(false);
+          navigationToggleRef.current?.focus();
+        }
+      }}>
         <div className="brand-block">
-          <p className="brand-kicker">Call Insights</p>
-          <h1>Call intelligence for better servicing.</h1>
-          <p>Understand the patterns behind customer calls, then turn the evidence into a clear next action.</p>
+          <h1>
+            <img className="brand-logo" src={`${import.meta.env.BASE_URL}call-insights-logo.svg`} alt="" width="32" height="32" />
+            Call Insights
+          </h1>
+          <button
+            ref={navigationToggleRef}
+            type="button"
+            className="ghost-button navigation-toggle"
+            aria-expanded={navigationOpen}
+            aria-controls="workspace-navigation"
+            onClick={() => setNavigationOpen(!navigationOpen)}
+          >
+            {navigationOpen ? <X size={18} /> : <Menu size={18} />}
+            {navigationOpen ? "Close menu" : "Menu"}
+          </button>
         </div>
-        <nav className="dashboard-nav">
-          {NAV_ITEMS.map(([key, label, description]) => (
-            <button key={key} type="button" className={`nav-card ${page === key ? "active" : ""}`} onClick={() => navigate(key)} aria-current={page === key ? "page" : undefined}>
-              <strong>{label}</strong>
-              {description ? <span>{description}</span> : null}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-summary">
-          <div className="sidebar-summary-row">
-            <span>Top issue</span>
-            <strong>{topIssue?.issue ?? "n/a"}</strong>
+        <div id="workspace-navigation" className={`sidebar-navigation ${navigationOpen ? "is-open" : ""}`}>
+          <nav className="dashboard-nav" aria-label="Main navigation">
+            {NAV_ITEMS.map(([key, label]) => (
+              <button key={key} type="button" className={`nav-card ${page === key ? "active" : ""}`} onClick={() => {
+                navigate(key);
+                setNavigationOpen(false);
+                if (navigationToggleRef.current?.offsetParent) navigationToggleRef.current.focus();
+              }} aria-current={page === key ? "page" : undefined}>
+                <strong>{label}</strong>
+              </button>
+            ))}
+          </nav>
+          <div className="sidebar-footer">
+            <div className="sidebar-summary">
+              <div className="sidebar-summary-row">
+                <span>Top issue</span>
+                <strong>{topIssue?.issue ?? "n/a"}</strong>
+              </div>
+              <div className="sidebar-summary-row">
+                <span>Open action plans</span>
+                <strong>{openActionPlans}</strong>
+              </div>
+              <div className="sidebar-summary-row">
+                <span>Last refresh</span>
+                <strong><time dateTime={generatedAt} title={generatedAt}>{new Date(generatedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time></strong>
+              </div>
+            </div>
+            <div className="sidebar-controls">
+              <button type="button" className="ghost-button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "Switch to light" : "Switch to dark"}</button>
+            </div>
           </div>
-          <div className="sidebar-summary-row">
-            <span>Open action plans</span>
-            <strong>{openActionPlans}</strong>
-          </div>
-          <div className="sidebar-summary-row">
-            <span>Last refresh</span>
-            <strong>{generatedAt}</strong>
-          </div>
-        </div>
-        <div className="sidebar-controls">
-          <button type="button" className="ghost-button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "Switch to light" : "Switch to dark"}</button>
         </div>
       </aside>
       <main className={`dashboard-main ${["results", "compare-approaches", "approach-matrix", "approach-portfolio"].includes(page) ? "results-main" : ""}`}>
         <section className="workspace-header">
           <div className="workspace-heading">
-            {pageMeta.kicker ? <p className="section-kicker">{pageMeta.kicker}</p> : null}
             <h2>{pageMeta.title}</h2>
             <p>{pageMeta.description}</p>
           </div>
@@ -697,7 +709,6 @@ function App() {
         {page === "overview" ? (
           <section className="hero-panel overview-hero">
             <div className="hero-copy">
-              <p className="section-kicker">Executive Overview</p>
               <h2>See what customers are calling about, which responses are working, and where teams need support.</h2>
               <p>This dashboard brings together call drivers, resolution results, sentiment movement, and active action plans for servicing leadership.</p>
               <div className="hero-briefs">
@@ -750,9 +761,9 @@ function App() {
               </div>
               <div className="chart-box">
                 <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={issueVolumeData}>
+                  <BarChart data={issueVolumeData} margin={{ top: 8, right: 8, left: 16, bottom: 0 }}>
                     <CartesianGrid vertical={false} stroke="rgba(122,148,190,0.14)" />
-                    <XAxis dataKey="issue" tickLine={false} axisLine={false} interval={0} angle={-12} textAnchor="end" height={64} />
+                    <XAxis dataKey="issue" tick={{ fontSize: 12, fill: "var(--muted)" }} tickMargin={10} tickLine={false} axisLine={false} interval={0} angle={-12} textAnchor="end" height={64} />
                     <YAxis tickLine={false} axisLine={false} />
                     <Tooltip contentStyle={tooltipStyle} />
                     <Bar dataKey="count" radius={[10, 10, 0, 0]}>
@@ -873,9 +884,9 @@ function App() {
                 </div>
                 <BrainCircuit size={18} />
               </div>
-              <input className="dashboard-input" placeholder="Filter issues" value={issueFilter} onChange={(event) => setIssueFilter(event.target.value)} />
+              <input className="dashboard-input" placeholder="Filter issues" aria-label="Filter issues" value={issueFilter} onChange={(event) => setIssueFilter(event.target.value)} />
               <div className="issue-list">
-                {issueCards.map((issue) => (
+                {issueCards.length ? issueCards.map((issue) => (
                   <button key={issue.slug} type="button" className={`issue-list-card ${issue.slug === selectedIssueSlug ? "active" : ""}`} onClick={() => setSelectedIssueSlug(issue.slug)}>
                     <div>
                       <strong>{issue.issue}</strong>
@@ -883,7 +894,7 @@ function App() {
                     </div>
                     <span>{issue.count}</span>
                   </button>
-                ))}
+                )) : <p className="empty-state">{dashboard.issues.length ? "No issues match this search. Try a different term." : "No issues loaded. Refresh view to check for new analysis."}</p>}
               </div>
             </div>
             <div className="panel-card span-two">
@@ -992,7 +1003,7 @@ function App() {
                     <span>{(call.issues ?? [call.issue]).join(" · ")}</span>
                     <p>{call.summary}</p>
                   </button>
-                )) : <p className="empty-state">No calls match this issue search.</p>}
+                )) : <p className="empty-state">{dashboard.calls.length ? "No calls match this issue search." : "No calls indexed. Refresh view to check for new transcripts."}</p>}
               </div>
             </div>
             <div className="panel-card span-two">
@@ -1080,6 +1091,7 @@ function App() {
                       <strong>{stage.name}</strong>
                       <span>{stage.count}</span>
                     </div>
+                    {!workspace.strategy_board.strategies.some(strategy => strategy.status === stage.name) ? <p className="empty-state kanban-empty">No plans in this stage</p> : null}
                     {workspace.strategy_board.strategies.filter((strategy) => strategy.status === stage.name).map((strategy) => {
                       const deadline = deadlineState(strategy);
                       return (

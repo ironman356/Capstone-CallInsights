@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color="#193765" fill="currentColor" role="img">
+  <title>Call Insights — HB2 Compact signal</title>
+  <rect width="64" height="64" rx="12" fill="#fff"/>
+  <g data-part="headset">
+  <path d="M10 29V26C10 12 19 5 32 5S54 13 54 26V29" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g data-part="ear-cushions" fill="#7992B5">
+  <rect x="7" y="27" width="8" height="13" rx="3"/>
+  <rect x="49" y="27" width="8" height="13" rx="3"/>
+  </g>
+  <g data-part="microphone" fill="#7992B5">
+  <path d="M54 39V42Q54 46 50 46H46" fill="none" stroke="#7992B5" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="42" y="43" width="8" height="6" rx="3"/>
+  </g>
+  </g>
+  <g data-part="light-bulb">
+  <path data-part="bulb" d="M26 48V44C26 40 19 36 19 26C19 18 24.5 12 32 12S45 18 45 26C45 36 38 40 38 44V48Z" fill="none" stroke="currentColor" stroke-width="3.75" stroke-linejoin="round"/>
+  <path d="M27 29V23M32 32V20M37 29V23" fill="none" stroke="#7992B5" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M27 55H37" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </svg>
