@@ -1,4 +1,4 @@
-export type PageKey = "results" | "compare-approaches" | "approach-matrix" | "approach-portfolio" | "overview" | "issues" | "calls" | "solutions" | "strategies" | "learning" | "model-approaches" | "ask-ci" | "live-command" | "field" | "governance" | "visual-lab" | "reports";
+export type PageKey = "results" | "compare-approaches" | "approach-matrix" | "approach-portfolio" | "overview" | "issues" | "calls" | "transcript-review" | "solutions" | "strategies" | "learning" | "model-approaches" | "ask-ci" | "live-command" | "field" | "governance" | "visual-lab" | "reports";
 
 const PAGE_PATHS: Record<PageKey, string> = {
   results: "/results",
@@ -8,6 +8,7 @@ const PAGE_PATHS: Record<PageKey, string> = {
   overview: "/",
   issues: "/issues",
   calls: "/calls",
+  "transcript-review": "/transcript-review",
   solutions: "/solutions",
   strategies: "/strategies",
   learning: "/learning",
@@ -28,6 +29,7 @@ export const NAV_ITEMS: Array<[PageKey, string]> = [
   ["approach-portfolio", "Approach Portfolio"],
   ["issues", "Issues"],
   ["calls", "Calls"],
+  ["transcript-review", "Call Review"],
   ["solutions", "Story → Solution"],
   ["strategies", "Action Plans"],
   ["learning", "Monitoring"],

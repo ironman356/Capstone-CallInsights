@@ -11,6 +11,7 @@ import LiveIncidentCommandPage from "./pages/LiveIncidentCommandPage";
 import ModelApproachesPage from "./pages/ModelApproachesPage";
 import ApproachViewLinks from "./components/ApproachViewLinks";
 import WorkspaceSidebar from "./components/WorkspaceSidebar";
+import TranscriptReviewPage from "./pages/TranscriptReviewPage";
 import ApproachMatrixPage from "./pages/ApproachMatrixPage";
 import ApproachComparisonPage from "./pages/ApproachComparisonPage";
 import ApproachPortfolioPage from "./pages/ApproachPortfolioPage";
@@ -131,6 +132,7 @@ function StrategyDeadlineEditor({
 }
 
 const PAGE_META: Record<PageKey, { title: string; description: string }> = {
+  "transcript-review": { title: "Call Review", description: "Review agent behavior and compare responses against the transcript." },
   "compare-approaches": {
     title: "Compare approaches",
     description: "Compare up to four approaches.",
@@ -234,19 +236,19 @@ function App() {
     due_date: "",
   });
 
-  const workspaceQuery = useQuery({ queryKey: ["workspace"], queryFn: api.getWorkspace });
+  const workspaceQuery = useQuery({ queryKey: ["workspace"], queryFn: api.getWorkspace, enabled: page !== "transcript-review" });
   const workspace = workspaceQuery.data ?? null;
   const dashboard = workspace?.dashboard ?? null;
 
   const issueDetailQuery = useQuery({
     queryKey: ["issue", selectedIssueSlug],
     queryFn: () => api.getIssue(selectedIssueSlug!),
-    enabled: Boolean(selectedIssueSlug),
+    enabled: Boolean(selectedIssueSlug) && page !== "transcript-review",
   });
   const callDetailQuery = useQuery({
     queryKey: ["call", selectedCallId],
     queryFn: () => api.getCall(selectedCallId!),
-    enabled: Boolean(selectedCallId),
+    enabled: Boolean(selectedCallId) && page !== "transcript-review",
   });
 
   useEffect(() => {
@@ -586,6 +588,10 @@ function App() {
       <button type="button" className="primary-button" disabled={syncing} onClick={() => void handleExport()}><FileDown size={16} /> Export summary</button>
     </div>
   </section>;
+
+  if (page === "transcript-review") {
+    return <TranscriptReviewPage theme={theme} onNavigate={navigate} onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")} header={workspaceHeader} message={message} error={error} />;
+  }
 
   if (workspaceQuery.isLoading) {
     return <div className="loading-screen">Loading Call Insights workspace...</div>;

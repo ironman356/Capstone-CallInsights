@@ -30,6 +30,7 @@ interface IntentRoute {
 }
 
 const PAGE_GUIDES: Record<PageKey, { title: string; summary: string; highlights: string[] }> = {
+  "transcript-review": { title: "Call Review", summary: "Read a call alongside agent feedback and customer concerns.", highlights: ["Trace review notes to the transcript.", "Compare an agent response with suggested wording."] },
   "compare-approaches": {
     title: "Compare approaches",
     summary: "Compares two to four approaches using observed call outcomes and transcript evidence.",
