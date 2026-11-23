@@ -20,6 +20,24 @@ const PAGE_PATHS: Record<PageKey, string> = {
   reports: "/reports",
 };
 
+export const NAV_ITEMS: Array<[PageKey, string]> = [
+  ["overview", "Overview"],
+  ["results", "Issue Deep Dive"],
+  ["compare-approaches", "Compare approaches"],
+  ["approach-matrix", "Approach Effectiveness Matrix"],
+  ["approach-portfolio", "Approach Portfolio"],
+  ["issues", "Issues"],
+  ["calls", "Calls"],
+  ["solutions", "Story → Solution"],
+  ["strategies", "Action Plans"],
+  ["learning", "Monitoring"],
+  ["model-approaches", "Model Approaches"],
+  ["ask-ci", "Ask CI"],
+  ["live-command", "Live Command"],
+  ["governance", "Governance"],
+  ["reports", "Reports"],
+];
+
 export function pageFromPath(pathname: string): PageKey {
   const match = Object.entries(PAGE_PATHS).find(([, path]) => path === pathname);
   return (match?.[0] as PageKey | undefined) ?? "overview";

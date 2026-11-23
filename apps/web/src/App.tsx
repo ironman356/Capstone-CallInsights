@@ -1,6 +1,6 @@
 import { Activity as ReactActivity, startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowRight, BrainCircuit, FileDown, GitBranchPlus, Menu, Pencil, RefreshCw, ShieldCheck, Sparkles, Target, X } from "lucide-react";
+import { Activity, ArrowRight, BrainCircuit, FileDown, GitBranchPlus, Pencil, RefreshCw, ShieldCheck, Sparkles, Target, X } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "./api";
 import { pageFromPath, pathFromPage, type PageKey } from "./navigation";
@@ -10,6 +10,7 @@ import FieldModePage from "./pages/FieldModePage";
 import LiveIncidentCommandPage from "./pages/LiveIncidentCommandPage";
 import ModelApproachesPage from "./pages/ModelApproachesPage";
 import ApproachViewLinks from "./components/ApproachViewLinks";
+import WorkspaceSidebar from "./components/WorkspaceSidebar";
 import ApproachMatrixPage from "./pages/ApproachMatrixPage";
 import ApproachComparisonPage from "./pages/ApproachComparisonPage";
 import ApproachPortfolioPage from "./pages/ApproachPortfolioPage";
@@ -200,24 +201,6 @@ const PAGE_META: Record<PageKey, { title: string; description: string }> = {
   },
 };
 
-const NAV_ITEMS: Array<[PageKey, string]> = [
-  ["overview", "Overview"],
-  ["results", "Issue Deep Dive"],
-  ["compare-approaches", "Compare approaches"],
-  ["approach-matrix", "Approach Effectiveness Matrix"],
-  ["approach-portfolio", "Approach Portfolio"],
-  ["issues", "Issues"],
-  ["calls", "Calls"],
-  ["solutions", "Story → Solution"],
-  ["strategies", "Action Plans"],
-  ["learning", "Monitoring"],
-  ["model-approaches", "Model Approaches"],
-  ["ask-ci", "Ask CI"],
-  ["live-command", "Live Command"],
-  ["governance", "Governance"],
-  ["reports", "Reports"],
-];
-
 function App() {
   const queryClient = useQueryClient();
   const [theme, setTheme] = useState<ThemeMode>(() => {
@@ -225,8 +208,6 @@ function App() {
     return stored === "light" || stored === "dark" ? stored : "light";
   });
   const [page, setPage] = useState<PageKey>(() => pageFromPath(window.location.pathname));
-  const [navigationOpen, setNavigationOpen] = useState(false);
-  const navigationToggleRef = useRef<HTMLButtonElement>(null);
   const [issueFilter, setIssueFilter] = useState("");
   const [callIssueFilter, setCallIssueFilter] = useState("");
   const [callIssueSort, setCallIssueSort] = useState<"issue-asc" | "issue-desc" | "recent" | "oldest">("issue-asc");
@@ -277,7 +258,6 @@ function App() {
   useEffect(() => {
     const onPopState = () => {
       setPage(pageFromPath(window.location.pathname));
-      setNavigationOpen(false);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
@@ -593,6 +573,20 @@ function App() {
     }
   }
 
+  const pageMeta = PAGE_META[page];
+  const workspaceHeader = <section className="workspace-header">
+    <div className="workspace-heading">
+      <h2>{pageMeta.title}</h2>
+      <p>{pageMeta.description}</p>
+    </div>
+    <div className="workspace-actions">
+      <button type="button" className="ghost-button" disabled={syncing} onClick={() => void refreshWorkspace("refresh")}><RefreshCw size={16} /> Refresh view</button>
+      <button type="button" className="ghost-button" disabled={syncing} onClick={() => void refreshWorkspace("rerun")}><Sparkles size={16} /> Update analysis</button>
+      <button type="button" className="ghost-button" disabled={syncing} onClick={() => void refreshWorkspace("recalibrate")}><GitBranchPlus size={16} /> Refresh trends</button>
+      <button type="button" className="primary-button" disabled={syncing} onClick={() => void handleExport()}><FileDown size={16} /> Export summary</button>
+    </div>
+  </section>;
+
   if (workspaceQuery.isLoading) {
     return <div className="loading-screen">Loading Call Insights workspace...</div>;
   }
@@ -627,7 +621,6 @@ function App() {
     );
   }
 
-  const pageMeta = PAGE_META[page];
   const openActionPlans = workspace.strategy_board.strategies.filter((item) => item.status !== "Closed").length;
   const topIssue = dashboard.issues[0] ?? null;
   const dailyBrief = dashboard.overview.daily_brief.slice(0, 3);
@@ -637,75 +630,9 @@ function App() {
     <div className="dashboard-shell">
       <div className="dashboard-glow dashboard-glow-one" />
       <div className="dashboard-glow dashboard-glow-two" />
-      <aside className="dashboard-sidebar" onKeyDown={(event) => {
-        if (event.key === "Escape" && navigationOpen) {
-          setNavigationOpen(false);
-          navigationToggleRef.current?.focus();
-        }
-      }}>
-        <div className="brand-block">
-          <h1>
-            <img className="brand-logo" src={`${import.meta.env.BASE_URL}call-insights-logo.svg`} alt="" width="32" height="32" />
-            Call Insights
-          </h1>
-          <button
-            ref={navigationToggleRef}
-            type="button"
-            className="ghost-button navigation-toggle"
-            aria-expanded={navigationOpen}
-            aria-controls="workspace-navigation"
-            onClick={() => setNavigationOpen(!navigationOpen)}
-          >
-            {navigationOpen ? <X size={18} /> : <Menu size={18} />}
-            {navigationOpen ? "Close menu" : "Menu"}
-          </button>
-        </div>
-        <div id="workspace-navigation" className={`sidebar-navigation ${navigationOpen ? "is-open" : ""}`}>
-          <nav className="dashboard-nav" aria-label="Main navigation">
-            {NAV_ITEMS.map(([key, label]) => (
-              <button key={key} type="button" className={`nav-card ${page === key ? "active" : ""}`} onClick={() => {
-                navigate(key);
-                setNavigationOpen(false);
-                if (navigationToggleRef.current?.offsetParent) navigationToggleRef.current.focus();
-              }} aria-current={page === key ? "page" : undefined}>
-                <strong>{label}</strong>
-              </button>
-            ))}
-          </nav>
-          <div className="sidebar-footer">
-            <div className="sidebar-summary">
-              <div className="sidebar-summary-row">
-                <span>Top issue</span>
-                <strong>{topIssue?.issue ?? "n/a"}</strong>
-              </div>
-              <div className="sidebar-summary-row">
-                <span>Open action plans</span>
-                <strong>{openActionPlans}</strong>
-              </div>
-              <div className="sidebar-summary-row">
-                <span>Last refresh</span>
-                <strong><time dateTime={generatedAt} title={generatedAt}>{new Date(generatedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time></strong>
-              </div>
-            </div>
-            <div className="sidebar-controls">
-              <button type="button" className="ghost-button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "Switch to light" : "Switch to dark"}</button>
-            </div>
-          </div>
-        </div>
-      </aside>
+      <WorkspaceSidebar page={page} theme={theme} onNavigate={navigate} onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")} summary={{ topIssue: topIssue?.issue ?? "n/a", openActionPlans, generatedAt }} />
       <main className={`dashboard-main ${["results", "compare-approaches", "approach-matrix", "approach-portfolio"].includes(page) ? "results-main" : ""}`}>
-        <section className="workspace-header">
-          <div className="workspace-heading">
-            <h2>{pageMeta.title}</h2>
-            <p>{pageMeta.description}</p>
-          </div>
-          <div className="workspace-actions">
-            <button type="button" className="ghost-button" disabled={syncing} onClick={() => void refreshWorkspace("refresh")}><RefreshCw size={16} /> Refresh view</button>
-            <button type="button" className="ghost-button" disabled={syncing} onClick={() => void refreshWorkspace("rerun")}><Sparkles size={16} /> Update analysis</button>
-            <button type="button" className="ghost-button" disabled={syncing} onClick={() => void refreshWorkspace("recalibrate")}><GitBranchPlus size={16} /> Refresh trends</button>
-            <button type="button" className="primary-button" disabled={syncing} onClick={() => void handleExport()}><FileDown size={16} /> Export summary</button>
-          </div>
-        </section>
+        {workspaceHeader}
         {page === "overview" ? (
           <section className="hero-panel overview-hero">
             <div className="hero-copy">
