@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { BrainCircuit, CheckCircle2, Database, FlaskConical, GitCompareArrows, HelpCircle, ShieldAlert, Sparkles, Target } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Text, Tooltip, XAxis, YAxis } from "recharts";
+import { failureExample } from "../modelFailureData";
 import { approachExtractionResults, benchmarkSummary, modelApproaches, type ModelFamily } from "../modelApproachData";
 
 const FAMILY_COLORS: Record<ModelFamily, string> = {
@@ -54,6 +56,11 @@ function ModelNameTick({ x = 0, y = 0, payload }: { x?: number; y?: number; payl
 }
 
 export default function ModelApproachesPage() {
+  const [selectedSegmentId, setSelectedSegmentId] = useState<string>(failureExample.segments[0].id);
+  const selectedSegment = failureExample.segments.find((segment) => segment.id === selectedSegmentId) ?? failureExample.segments[0];
+  const weakModel = modelApproaches.find((approach) => approach.id === failureExample.weakModelId)!;
+  const comparisonModel = modelApproaches.find((approach) => approach.id === failureExample.comparisonModelId)!;
+  const otherWeakModels = modelApproaches.filter((approach) => ["complement-nb", "char-sgd", "legacy-keyphrases"].includes(approach.id));
   const chartData = modelApproaches.map((approach) => ({
     name: approach.name,
     macroF1: Math.round(approach.macroF1 * 1000) / 10,
@@ -140,6 +147,65 @@ export default function ModelApproachesPage() {
             </tbody>
           </table>
         </div>
+      </article>
+
+      <article className="panel-card model-diagnostic" aria-labelledby="model-diagnostic-title">
+        <div className="panel-heading">
+          <div>
+            <p className="section-kicker">Model Diagnostics</p>
+            <h3 id="model-diagnostic-title">Why a model misses known issues</h3>
+          </div>
+          <ShieldAlert size={19} aria-hidden="true" />
+        </div>
+        <p className="model-diagnostic-intro">The consensus method requires agreement between three components. On this frozen test call, disagreement made it return “unknown” for two issues already in the approved taxonomy.</p>
+        <div className="model-diagnostic-layout">
+          <div className="model-diagnostic-summary">
+            <h4>{weakModel.name}</h4>
+            <p>{weakModel.summary}</p>
+            <div className="model-diagnostic-metrics">
+              <div><span>Macro-F1</span><strong>{percent(weakModel.macroF1)}</strong></div>
+              <div><span>Exact multi-issue</span><strong>{percent(weakModel.multiIssue)}</strong></div>
+              <div><span>Unknown predictions</span><strong>{percent(failureExample.unknownRate)}</strong></div>
+            </div>
+            <h5>What this method uses</h5>
+            <ol className="model-diagnostic-features">
+              {failureExample.features.map((feature) => <li key={feature}>{feature}</li>)}
+            </ol>
+            <p className="model-diagnostic-context">Comparison on the same end-to-end test: {comparisonModel.name} reached {percent(comparisonModel.macroF1)} macro-F1 and {percent(comparisonModel.multiIssue)} exact multi-issue accuracy.</p>
+          </div>
+          <div className="model-diagnostic-evidence">
+            <div className="model-diagnostic-evidence-head">
+              <div><span className="section-kicker">Traceable example</span><h4>{failureExample.callId}</h4></div>
+              <small>{failureExample.split}</small>
+            </div>
+            <div className="model-diagnostic-segments" role="group" aria-label="Choose issue segment">
+              {failureExample.segments.map((segment) => (
+                <button key={segment.id} type="button" aria-pressed={segment.id === selectedSegment.id} onClick={() => setSelectedSegmentId(segment.id)}>{segment.label}</button>
+              ))}
+            </div>
+            <blockquote><span>{selectedSegment.speaker}, turn {selectedSegment.evidenceTurn}</span>“{selectedSegment.quote}”</blockquote>
+            <dl className="model-diagnostic-results">
+              <div><dt>Expected issue</dt><dd>{selectedSegment.expected}</dd></div>
+              <div><dt>Consensus result</dt><dd>{selectedSegment.weakResult}</dd></div>
+              <div><dt>SVM + LLM result</dt><dd>{selectedSegment.comparisonResult}</dd></div>
+            </dl>
+            <p className="model-diagnostic-reason"><strong>Why it abstained:</strong> {selectedSegment.disagreement}</p>
+          </div>
+        </div>
+        <div className="model-diagnostic-other">
+          <h4>Other methods to review</h4>
+          <div className="model-diagnostic-other-grid">
+            {otherWeakModels.map((approach) => (
+              <div key={approach.id}>
+                <span>{approach.family}</span>
+                <h5>{approach.name}</h5>
+                <strong>{percent(approach.macroF1)} macro-F1</strong>
+                <p>{approach.summary} {approach.tradeoff}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <p className="model-diagnostic-footnote">Scores and examples come from saved synthetic benchmark results, not live predictions or measured SPS performance. “Unknown” is an abstention, not evidence that the customer raised a new issue.</p>
       </article>
 
       <div className="model-dashboard-grid lower">
