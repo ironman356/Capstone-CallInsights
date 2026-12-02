@@ -275,7 +275,6 @@ button { cursor: pointer; }
 .hero-briefs,
 .hero-metrics,
 .detail-tags,
-.segment-strip,
 .strategy-actions,
 .learning-grid,
 .focus-meta {
@@ -563,9 +562,8 @@ button { cursor: pointer; }
 .call-list-controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
   align-items: center;
-  margin-bottom: 12px;
 }
 
 .call-list-controls .dashboard-input {
@@ -583,30 +581,30 @@ button { cursor: pointer; }
 
 .transcript-stream {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   max-height: 68dvh;
   overflow: auto;
   padding-right: 6px;
 }
 
 .transcript-turn {
-  padding: 12px;
+  padding: 10px;
   border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--surface);
 }
 .transcript-turn span {
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   color: var(--accent-alt);
   font-weight: 600;
 }
 .transcript-turn.agent span { color: var(--accent); }
 .transcript-turn p { margin: 0; }
 
-.segment-pill { padding: 4px 8px; border-radius: 9px;}
-.segment-pill strong { display: block; }
-.segment-pill span { color: var(--muted); font-size: 0.84rem; }
+.segment-strip { display: grid; gap: 4px; }
+.segment-pill { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; border-radius: 9px; }
+.segment-pill span { color: var(--muted); font-size: .8125rem; white-space: nowrap; }
 
 .kanban-board {
   grid-template-columns: repeat(5, 280px);
@@ -3565,10 +3563,22 @@ button svg, .legend-dot, .panel-heading > svg, .policy-item > svg, .brief-pill >
 .issue-list-card > div { min-width: 0; }
 .issue-list-card > span { flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .issue-list-card p { margin: 8px 0 0; font-size: .8125rem; line-height: 1.5; }
-.call-list-card { display: grid; gap: 6px; }
+.calls-page { gap: .75rem; }
+.calls-page > .panel-card { padding: .75rem; }
+.calls-page .panel-heading { margin-bottom: .5rem; }
+.calls-page .panel-heading h3 { scroll-margin-top: 1rem; }
+.call-list { align-content: start; gap: 8px; margin-top: 8px; }
+.call-list-card { display: grid; gap: 4px; padding: 10px; }
 .call-list-card > strong { font-size: .8125rem; }
 .call-list-card > span { font-weight: 600; font-size: .875rem; }
+.call-list-card small, .call-review-meta dt { color: var(--muted); font-size: .75rem; }
+.call-list-card small { margin-inline-end: 4px; }
 .call-list-card > p { margin: 0; font-size: .8125rem; line-height: 1.5; }
+@media (width > 1200px) {
+  .calls-page { align-items: stretch; }
+  .calls-page > .panel-card:first-child { display: flex; flex-direction: column; }
+  .call-list { flex: 1; contain: size; min-height: 8rem; }
+}
 .issue-list-card p, .call-list-card > p, .subpanel .evidence-row > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .hero-focus-card > p:not(.section-kicker) { max-height: 9rem; overflow-y: auto; padding-right: 4px; scrollbar-gutter: stable; }
 .ask-ci-topline { align-items: start; }
@@ -3578,6 +3588,13 @@ button svg, .legend-dot, .panel-heading > svg, .policy-item > svg, .brief-pill >
 .subpanel h4 { margin: 0 0 12px; font-size: .9375rem; }
 .subpanel .evidence-row { display: grid; gap: 8px; margin-top: 10px; font-size: .8125rem; line-height: 1.5; }
 .dashboard-input { min-width: 0; border-radius: 10px; padding: 10px 12px; }
+.call-review-meta { display: grid; align-content: start; gap: 12px; }
+.call-review-meta dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.call-review-meta dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.call-review-meta > p { margin: 0; }
+.call-review-meta h4 { margin: 0 0 6px; font-size: .8125rem; }
+.call-review-meta .detail-tags { gap: 4px; margin: 0; padding: 0; }
+.call-review-meta .data-tag { padding: 3px 8px; }
 .transcript-stream, .results-list, .discovery-signal-list, .chat-stream { overscroll-behavior: contain; scrollbar-gutter: stable; }
 .transcript-turn { border-radius: 12px; }
 .transcript-turn p, .call-review-meta > p { line-height: 1.6; }

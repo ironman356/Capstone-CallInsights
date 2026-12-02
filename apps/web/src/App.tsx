@@ -1,4 +1,4 @@
-import { Activity as ReactActivity, startTransition, useEffect, useMemo, useRef, useState } from "react";
+import { Activity as ReactActivity, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, ArrowRight, BrainCircuit, FileDown, GitBranchPlus, Pencil, RefreshCw, ShieldCheck, Sparkles, Target, X } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -139,11 +139,14 @@ function App() {
   });
   const [page, setPage] = useState<PageKey>(() => pageFromPath(window.location.pathname));
   const [issueFilter, setIssueFilter] = useState("");
-  const [callIssueFilter, setCallIssueFilter] = useState("");
+  const [callSearch, setCallSearch] = useState("");
   const [callIssueSort, setCallIssueSort] = useState<"issue-asc" | "issue-desc" | "recent" | "oldest">("issue-asc");
   const [callPage, setCallPage] = useState(1);
   const [selectedIssueSlug, setSelectedIssueSlug] = useState<string | null>(null);
   const [selectedCallId, setSelectedCallId] = useState<string | null>(null);
+  const pendingCallScroll = useRef<string | null>(null);
+  const activeCallRef = useRef<HTMLButtonElement>(null);
+  const callHeadingRef = useRef<HTMLHeadingElement>(null);
   const [syncing, setSyncing] = useState(false);
   const draggedStrategyRef = useRef<string | null>(null);
   const [draggedStrategyId, setDraggedStrategyId] = useState<string | null>(null);
@@ -250,9 +253,13 @@ function App() {
     [callIssueSort, dashboard],
   );
   const filteredCalls = useMemo(() => {
-    const query = callIssueFilter.trim().toLowerCase();
-    return sortedCalls.filter((call) => !query || (call.issues ?? [call.issue]).some((issue) => issue.toLowerCase().includes(query)));
-  }, [callIssueFilter, sortedCalls]);
+    const query = callSearch.trim().toLowerCase();
+    if (!query) return sortedCalls;
+    return sortedCalls.filter((call) =>
+      call.call_id.toLowerCase().includes(query) ||
+      (call.issues ?? [call.issue]).some((issue) => issue.toLowerCase().includes(query)),
+    );
+  }, [callSearch, sortedCalls]);
   const callPageCount = Math.max(1, Math.ceil(filteredCalls.length / CALLS_PER_PAGE));
   const visibleCalls = useMemo(
     () => filteredCalls.slice((callPage - 1) * CALLS_PER_PAGE, callPage * CALLS_PER_PAGE),
@@ -266,6 +273,17 @@ function App() {
   useEffect(() => {
     setSelectedCallId((current) => current && visibleCalls.some((call) => call.call_id === current) ? current : visibleCalls[0]?.call_id ?? null);
   }, [visibleCalls]);
+
+  const loadedCallId = callDetailQuery.data?.call_id;
+  useLayoutEffect(() => {
+    const heading = callHeadingRef.current;
+    if (!heading || pendingCallScroll.current !== loadedCallId) return;
+    pendingCallScroll.current = null;
+    activeCallRef.current?.scrollIntoView({ block: "nearest" });
+    heading.scrollIntoView({ block: "start" });
+    heading.focus({ preventScroll: true });
+  }, [page, loadedCallId]);
+
   const outcomeData = useMemo(
     () => Object.entries(dashboard?.overview.outcome_counts ?? {}).map(([name, value]) => ({ name, value })),
     [dashboard],
@@ -289,7 +307,8 @@ function App() {
 
   function openCall(callId: string) {
     const callIndex = sortedCalls.findIndex((call) => call.call_id === callId);
-    setCallIssueFilter("");
+    pendingCallScroll.current = callId;
+    setCallSearch("");
     setCallPage(callIndex < 0 ? 1 : Math.floor(callIndex / CALLS_PER_PAGE) + 1);
     setSelectedCallId(callId);
     navigate("calls");
@@ -808,20 +827,16 @@ function App() {
           <section className="grid-page calls-page">
             <div className="panel-card">
               <div className="panel-heading">
-                <div>
-                  <p className="section-kicker">Call Index</p>
-                  <h3>Transcript set</h3>
-                </div>
-                <Activity size={18} />
+                <h3>Transcript set</h3>
               </div>
               <div className="call-list-controls">
                   <input
                     className="dashboard-input"
-                    placeholder="Search calls by issue"
-                    aria-label="Search calls by issue"
-                    value={callIssueFilter}
+                    placeholder="Search by issue or call number"
+                    aria-label="Search by issue or call number"
+                    value={callSearch}
                     onChange={(event) => {
-                      setCallIssueFilter(event.target.value);
+                      setCallSearch(event.target.value);
                       setCallPage(1);
                     }}
                   />
@@ -860,41 +875,55 @@ function App() {
               </div>
               <div className="call-list">
                 {visibleCalls.length ? visibleCalls.map((call: CallCard) => (
-                  <button type="button" key={call.call_id} className={`call-list-card ${call.call_id === selectedCallId ? "active" : ""}`} onClick={() => setSelectedCallId(call.call_id)}>
+                  <button type="button" key={call.call_id} ref={call.call_id === selectedCallId ? activeCallRef : null} className={`call-list-card ${call.call_id === selectedCallId ? "active" : ""}`} onClick={() => setSelectedCallId(call.call_id)}>
                     <strong>{call.call_id}</strong>
-                    <span>{(call.issues ?? [call.issue]).join(" · ")}</span>
+                    <span><small>Issues</small>{" "}{(call.issues ?? [call.issue]).join(" · ")}</span>
                     <p>{call.summary}</p>
                   </button>
-                )) : <p className="empty-state">{dashboard.calls.length ? "No calls match this issue search." : "No calls indexed. Refresh view to check for new transcripts."}</p>}
+                )) : <p className="empty-state">{dashboard.calls.length ? "No calls match your search." : "No calls indexed. Refresh view to check for new transcripts."}</p>}
               </div>
             </div>
             <div className="panel-card span-two">
               <div className="panel-heading">
-                <div>
-                  <p className="section-kicker">Call Review</p>
-                  <h3>{callDetailQuery.data?.call_id ?? "Select a call"}</h3>
-                </div>
-                <Target size={18} />
+                <h3 ref={callHeadingRef} tabIndex={-1}>{loadedCallId ?? "Select a call"}</h3>
               </div>
               {callDetailQuery.data ? (
                 <div className="call-review-layout">
                   <div className="call-review-meta">
-                    <div className="detail-tags">
-                      <span className="data-tag">{callDetailQuery.data.issue}</span>
-                      <span className="data-tag">{callDetailQuery.data.outcome}</span>
-                      {callDetailQuery.data.behaviors.map((behavior) => (
-                        <span className="data-tag muted" key={behavior}>{behavior}</span>
-                      ))}
-                    </div>
+                    <dl>
+                      <div>
+                        <dt>Primary issue</dt>
+                        <dd>{callDetailQuery.data.issue}</dd>
+                      </div>
+                      <div>
+                        <dt>Outcome</dt>
+                        <dd>{callDetailQuery.data.outcome}</dd>
+                      </div>
+                    </dl>
                     <p>{callDetailQuery.data.summary}</p>
-                    <div className="segment-strip">
-                      {callDetailQuery.data.segments.map((segment) => (
-                        <div className="segment-pill" key={segment.segment_id}>
-                          <strong>{segment.issue}</strong>
-                          <span>{segment.turn_count} turns</span>
+                    {callDetailQuery.data.behaviors.length > 0 && (
+                      <section>
+                        <h4>Detected agent behaviors</h4>
+                        <ul className="detail-tags">
+                          {callDetailQuery.data.behaviors.map((behavior) => (
+                            <li className="data-tag muted" key={behavior}>{behavior}</li>
+                          ))}
+                        </ul>
+                      </section>
+                    )}
+                    {callDetailQuery.data.segments.length > 0 && (
+                      <section>
+                        <h4>Transcript segments</h4>
+                        <div className="segment-strip">
+                          {callDetailQuery.data.segments.map((segment) => (
+                            <div className="segment-pill" key={segment.segment_id}>
+                              <strong>{segment.issue}</strong>
+                              <span>{segment.turn_count} turns</span>
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
+                      </section>
+                    )}
                   </div>
                   <div className="transcript-stream">
                     {callDetailQuery.data.turns.map((turn, index) => (
@@ -1155,10 +1184,7 @@ function App() {
           <SolutionStoryPage
             workspace={workspace}
             onNavigate={navigate}
-            onOpenCall={(callId) => {
-              setSelectedCallId(callId);
-              navigate("calls");
-            }}
+            onOpenCall={openCall}
           />
         ) : null}
 
