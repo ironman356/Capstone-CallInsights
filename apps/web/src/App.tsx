@@ -182,6 +182,7 @@ function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#161617" : "#f4f7fb");
+    document.querySelector('link[rel="icon"]')?.setAttribute("href", `${import.meta.env.BASE_URL}favicon-${theme}.svg`);
     window.localStorage.setItem("ci-theme", theme);
   }, [theme]);
 

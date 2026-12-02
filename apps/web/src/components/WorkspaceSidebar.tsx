@@ -18,7 +18,7 @@ export default function WorkspaceSidebar({ page, theme, onNavigate, onToggleThem
     if (event.key === "Escape" && open) { setOpen(false); toggleRef.current?.focus(); }
   }}>
     <div className="brand-block">
-      <h1><img className="brand-logo" src={`${import.meta.env.BASE_URL}call-insights-logo.svg`} alt="" width="32" height="32" />Call Insights</h1>
+      <h1><img className="brand-logo" src={`${import.meta.env.BASE_URL}favicon-${theme}.svg`} alt="" width="48" height="48" />Call Insights</h1>
       <button ref={toggleRef} type="button" className="ghost-button navigation-toggle" aria-expanded={open} aria-controls="workspace-navigation" onClick={() => setOpen(!open)}>{open ? <X size={18} /> : <Menu size={18} />}{open ? "Close menu" : "Menu"}</button>
     </div>
     <div id="workspace-navigation" className={`sidebar-navigation ${open ? "is-open" : ""}`}>
