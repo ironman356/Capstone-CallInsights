@@ -33,7 +33,7 @@ export const PAGE_META: Record<PageKey, { title: string; description: string }> 
   },
   "approach-matrix": {
     title: "Approach Effectiveness Matrix",
-    description: "Compare approach outcomes across issues and inspect the evidence behind each signal.",
+    description: "First-contact resolution with vs. without each approach, in percentage points.",
   },
   "approach-portfolio": {
     title: "Approach Portfolio",

@@ -36,6 +36,8 @@ const PROTOTYPE_BASELINE: Record<string, number> = {
   "used empathy": 5,
 };
 
+const INITIAL_MATCHING_CALLS = 4;
+
 function isResolved(call: CallCard) {
   return call.first_contact_resolved ?? call.outcome === "resolved";
 }
@@ -55,6 +57,16 @@ function format(value: number, suffix = "") {
 
 function formatDelta(value: number, suffix = " pp") {
   return `${value > 0 ? "+" : ""}${format(value, suffix)}`;
+}
+
+function formatCallLength(call: CallCard) {
+  const elapsed = Date.parse(call.timestamp_end ?? "") - Date.parse(call.timestamp_start ?? "");
+  if (elapsed >= 0) {
+    const seconds = Math.floor(elapsed / 1000);
+    return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  }
+  if (call.turn_count == null) return "Length unavailable";
+  return `${call.turn_count} ${call.turn_count === 1 ? "turn" : "turns"}`;
 }
 
 function prototypeDelta(approach: string, issue: string) {
@@ -82,6 +94,7 @@ function tone(assessment: MatrixCell["assessment"]) {
 
 export default function ApproachMatrixPage({ issues, calls, onOpenCall }: ApproachMatrixPageProps) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [showAllCalls, setShowAllCalls] = useState(false);
   const approaches = [...new Set(calls.flatMap((call) => call.behaviors))]
     .map((approach) => ({ approach, count: calls.filter((call) => call.behaviors.includes(approach)).length }))
     .sort((left, right) => right.count - left.count || left.approach.localeCompare(right.approach));
@@ -108,10 +121,7 @@ export default function ApproachMatrixPage({ issues, calls, onOpenCall }: Approa
     };
   }));
   const selected = cells.find((cell) => cell.key === selectedKey) ?? null;
-  const comparableCells = cells.filter((cell) => cell.delta !== null);
-  const strongCells = comparableCells.filter((cell) => cell.assessment === "Strong");
-  const weakCells = comparableCells.filter((cell) => cell.assessment === "Weak");
-  const prototypeCells = cells.filter((cell) => cell.isPrototype);
+  const hasEstimates = cells.some((cell) => cell.isPrototype);
   const selectedSentiment = selected ? average(selected.matching.map((call) => call.sentiments.shift)) : null;
   const comparisonSentiment = selected ? average(selected.comparison.map((call) => call.sentiments.shift)) : null;
   const selectedTurns = selected ? average(selected.matching.map((call) => call.turn_count)) : null;
@@ -124,8 +134,9 @@ export default function ApproachMatrixPage({ issues, calls, onOpenCall }: Approa
       : rate(selected.matching)
     : 0;
   const evidenceCalls = selected
-    ? [...selected.matching].sort((left, right) => -compareCallRecency(left, right)).slice(0, 4)
+    ? [...selected.matching].sort((left, right) => -compareCallRecency(left, right))
     : [];
+  const visibleCalls = showAllCalls ? evidenceCalls : evidenceCalls.slice(0, INITIAL_MATCHING_CALLS);
   const companion = selected ? Object.entries(selected.matching.flatMap((call) => call.behaviors)
     .filter((behavior) => behavior !== selected.approach)
     .reduce<Record<string, number>>((counts, behavior) => ({ ...counts, [behavior]: (counts[behavior] ?? 0) + 1 }), {}))
@@ -133,31 +144,11 @@ export default function ApproachMatrixPage({ issues, calls, onOpenCall }: Approa
 
   return (
     <section className="matrix-dashboard" aria-label="Approach Effectiveness Matrix">
-      <div className="matrix-summary-grid">
-        <article className="panel-card matrix-summary-card">
-          <span>Approaches observed</span>
-          <strong>{approaches.length}</strong>
-        </article>
-        <article className="panel-card matrix-summary-card">
-          <span>Issues compared</span>
-          <strong>{issues.length}</strong>
-        </article>
-        <article className="panel-card matrix-summary-card">
-          <span>Strong signals</span>
-          <strong>{strongCells.length}</strong>
-        </article>
-        <article className="panel-card matrix-summary-card">
-          <span>Weak signals</span>
-          <strong>{weakCells.length}</strong>
-        </article>
-      </div>
-
       <div className="panel-card matrix-panel">
         <div className="matrix-panel-heading">
-          <div>
-            <p className="section-kicker">Cross-issue effectiveness</p>
-            <h3>Where each approach helps—or falls short</h3>
-            <p>Cells show first-contact resolution differences in percentage points by issue. When an approach has no comparison group, a labeled prototype estimate fills the gap.</p>
+          <div className="matrix-panel-intro">
+            <p>Select a cell to see the comparison and matching calls.</p>
+            <p>{approaches.length} approaches × {issues.length} issues</p>
           </div>
           <div className="matrix-legend" aria-label="Matrix legend">
             <span><i className="strong" /> Strong</span>
@@ -165,20 +156,18 @@ export default function ApproachMatrixPage({ issues, calls, onOpenCall }: Approa
             <span><i className="neutral" /> Mixed</span>
             <span><i className="weak" /> Weak</span>
             <span><i className="early" /> Early</span>
+            {hasEstimates ? <span>Est. = modeled lift without comparison calls</span> : null}
           </div>
         </div>
 
-        {prototypeCells.length ? (
-          <div className="matrix-prototype-note">
-            <strong>Prototype mode:</strong> {prototypeCells.length} observed intersections use modeled lift because no calls without the approach are available for comparison.
-          </div>
-        ) : null}
-
         <div className="matrix-scroll">
-          <table className="approach-matrix-table" style={{ minWidth: `${13.75 + issues.length * 7.375}rem` }}>
+          <table className="approach-matrix-table" aria-label="First-contact resolution by approach and issue" style={{ minWidth: `${12.5 + issues.length * 6.25}rem` }}>
             <thead>
               <tr>
-                <th scope="col">Approach</th>
+                <th scope="col">
+                  Approach
+                  <span className="matrix-issues-axis" aria-hidden="true">Issues</span>
+                </th>
                 {issues.map((issue) => <th scope="col" key={issue.slug}>{titleCase(issue.issue)}</th>)}
               </tr>
             </thead>
@@ -191,17 +180,22 @@ export default function ApproachMatrixPage({ issues, calls, onOpenCall }: Approa
                   </th>
                   {issues.map((issue) => {
                     const cell = cells.find((item) => item.approach === approach && item.issue === issue.issue)!;
+                    const callCount = `${cell.matching.length} ${cell.matching.length === 1 ? "call" : "calls"}`;
+                    const difference = cell.delta === null ? cell.assessment : formatDelta(cell.delta);
                     return (
                       <td key={issue.slug}>
                         <button
                           type="button"
                           className={`matrix-cell ${tone(cell.assessment)} ${selectedKey === cell.key ? "selected" : ""}`}
-                          onClick={() => setSelectedKey(cell.key)}
+                          onClick={() => {
+                            if (cell.key !== selectedKey) setShowAllCalls(false);
+                            setSelectedKey(cell.key);
+                          }}
                           aria-pressed={selectedKey === cell.key}
-                          aria-label={`${titleCase(approach)} for ${titleCase(issue.issue)}: ${cell.delta === null ? cell.assessment : formatDelta(cell.delta)}${cell.isPrototype ? ", modeled prototype" : ""}`}
+                          aria-label={`${titleCase(approach)} for ${titleCase(issue.issue)}, ${cell.isPrototype ? "estimated " : ""}${difference}, ${callCount}`}
                         >
-                          <strong>{cell.delta === null ? "—" : formatDelta(cell.delta)}</strong>
-                          <span>{cell.matching.length ? `${cell.isPrototype ? "Prototype · " : ""}${cell.matching.length} calls` : "Not seen"}</span>
+                          <strong>{cell.delta === null ? "—" : difference}{cell.isPrototype ? <small>Est.</small> : null}</strong>
+                          {cell.matching.length ? <span>{callCount}</span> : null}
                         </button>
                       </td>
                     );
@@ -216,34 +210,29 @@ export default function ApproachMatrixPage({ issues, calls, onOpenCall }: Approa
       {selected ? (
         <div className="panel-card matrix-detail">
           <div className="matrix-detail-heading">
-            <div>
-              <p className="section-kicker">Selected intersection</p>
-              <h3>{titleCase(selected.approach)} × {titleCase(selected.issue)}</h3>
-            </div>
-            <span className={`matrix-assessment ${tone(selected.assessment)}`}>{selected.assessment}{selected.isPrototype ? " · Prototype" : ""}</span>
+            <h3>{titleCase(selected.approach)} × {titleCase(selected.issue)}</h3>
+            <span className={`matrix-assessment ${tone(selected.assessment)}`}>{selected.assessment}</span>
           </div>
 
           <div className="matrix-detail-grid">
             <div className="matrix-finding">
-              <h4>{selected.isPrototype ? "Prototype read" : "What the data says"}</h4>
               <p>
                 {selected.delta === null
-                  ? selected.matching.length
-                    ? "Every call for this issue used the approach, so there is no comparison group yet."
-                    : "This approach was not observed for the selected issue."
-                  : `${selected.isPrototype ? "The prototype model estimates" : "Observed calls show"} ${titleCase(selected.approach)} at ${format(Math.abs(selected.delta), " percentage points")} ${selected.delta >= 0 ? "higher" : "lower"} first-contact resolution for ${selected.issue}.`}
+                  ? "No comparison available."
+                  : selected.isPrototype
+                    ? `Estimated ${formatDelta(selected.delta)} vs. the issue baseline. No comparison calls.`
+                    : `${formatDelta(selected.delta)} in first-contact resolution vs. calls without this approach.`}
               </p>
               {companion ? (
                 <p className="matrix-companion">
-                  <strong>Possible companion effect:</strong> {titleCase(companion[0])} appears in {companion[1]} of {selected.matching.length} matching calls.
+                  {titleCase(companion[0])} also appeared in {companion[1]} of {selected.matching.length} calls.
                 </p>
               ) : null}
-              <small>{selected.isPrototype ? "Modeled placeholder for design evaluation; replace when real comparison data varies." : "Directional association only; this does not establish causation."}</small>
             </div>
 
             <div className="matrix-metrics">
               <article>
-                <span>{selected.isPrototype ? "Modeled FCR with approach" : "FCR with approach"}</span>
+                <span>{selected.isPrototype ? "Estimated FCR" : "FCR with approach"}</span>
                 <strong>{selected.matching.length ? format(selectedApproachRate, "%") : "n/a"}</strong>
               </article>
               <article>
@@ -264,29 +253,37 @@ export default function ApproachMatrixPage({ issues, calls, onOpenCall }: Approa
           </div>
 
           <div className="matrix-evidence">
-            <div className="matrix-evidence-heading">
-              <h4>Matching calls</h4>
-              <span>{evidenceCalls.length} of {selected.matching.length} shown</span>
-            </div>
-            {evidenceCalls.length ? (
-              <div className="matrix-evidence-list">
-                {evidenceCalls.map((call) => (
-                  <button type="button" className="evidence-row" key={call.call_id} onClick={() => onOpenCall(call.call_id)}>
-                    <strong>{call.call_id}</strong>
-                    <span>{call.summary}</span>
-                    <small>{titleCase(call.outcome)} · {call.turn_count ?? "Unknown"} turns</small>
-                  </button>
-                ))}
-              </div>
-            ) : <p className="matrix-empty">No matching calls are available for this intersection.</p>}
+            <h4>Matching calls</h4>
+            {visibleCalls.length ? (
+              <>
+                <div className="matrix-evidence-list" id="matrix-matching-calls">
+                  {visibleCalls.map((call) => (
+                    <button type="button" className="evidence-row" key={call.call_id} onClick={() => onOpenCall(call.call_id)}>
+                      <strong>{call.call_id}</strong>
+                      <small>{titleCase(call.outcome)} · {formatCallLength(call)}</small>
+                      <span>{call.summary}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="matrix-evidence-footer">
+                  <span role="status">Showing {visibleCalls.length} / {evidenceCalls.length} calls</span>
+                  {evidenceCalls.length > INITIAL_MATCHING_CALLS ? (
+                    <button
+                      type="button"
+                      className="ghost-button"
+                      aria-controls="matrix-matching-calls"
+                      aria-expanded={showAllCalls}
+                      onClick={() => setShowAllCalls((expanded) => !expanded)}
+                    >
+                      {showAllCalls ? "Show fewer calls" : "Show more calls"}
+                    </button>
+                  ) : null}
+                </div>
+              </>
+            ) : <p className="matrix-empty">No matching calls.</p>}
           </div>
         </div>
-      ) : (
-        <div className="panel-card matrix-empty-state">
-          <strong>Select any cell to inspect the comparison.</strong>
-          <span>You’ll see the outcome difference, possible companion behavior, and supporting calls.</span>
-        </div>
-      )}
+      ) : null}
     </section>
   );
 }

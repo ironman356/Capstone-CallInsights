@@ -3262,78 +3262,75 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 
 /* Approach Effectiveness Matrix. */
-.matrix-dashboard { display: grid; gap: 16px; min-width: 0; }
-.matrix-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.matrix-summary-card { min-height: 0; padding: 16px 18px; }
-.matrix-summary-card span { display: block; color: var(--muted); font-size: 0.78rem; }
-.matrix-summary-card strong { display: block; margin-top: 7px; font-family: var(--font-display); font-size: 1.7rem; }
+.matrix-dashboard { display: grid; gap: 12px; min-width: 0; }
 .matrix-panel { min-width: 0; }
 .matrix-panel-heading,
-.matrix-detail-heading,
-.matrix-evidence-heading {
+.matrix-detail-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 20px;
 }
-.matrix-panel-heading { margin-bottom: 18px; }
-.matrix-panel-heading h3,
-.matrix-detail-heading h3 { margin: 3px 0 6px; font-family: var(--font-display); }
-.matrix-panel-heading > div:first-child > p:not(.section-kicker) { max-width: 680px; margin: 0; color: var(--muted); line-height: 1.5; }
-.matrix-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 12px; max-width: 390px; color: var(--muted); font-size: 0.72rem; }
+.matrix-panel-heading { align-items: baseline; gap: 8px 16px; margin-bottom: 8px; }
+.matrix-detail-heading h3 { margin: 0; font-family: var(--font-display); }
+.matrix-panel-intro { display: grid; gap: 2px; }
+.matrix-panel-intro p { margin: 0; color: var(--muted); font-size: .78rem; }
+.matrix-panel-intro p:first-child { color: var(--text); }
+.matrix-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 10px; color: var(--muted); font-size: 0.72rem; }
 .matrix-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .matrix-legend i { width: 9px; height: 9px; border-radius: 3px; background: var(--line); }
 .matrix-legend i.strong { background: var(--success); }
 .matrix-legend i.promising { background: var(--accent); }
 .matrix-legend i.weak { background: var(--risk); }
 .matrix-legend i.early { background: var(--warning); }
-.matrix-prototype-note { margin: -4px 0 14px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--warning) 8%, transparent); color: var(--muted); font-size: 0.78rem; }
-.matrix-prototype-note strong { color: var(--text); }
 .matrix-scroll { max-height: 64vh; overflow: auto; padding-bottom: 4px; }
-.approach-matrix-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: .375rem; text-align: left; }
+.approach-matrix-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: .25rem; text-align: left; }
 .approach-matrix-table th { font-weight: 700; }
 .approach-matrix-table thead th {
   position: sticky;
   top: 0;
   z-index: 3;
-  padding: 8px;
+  padding: .375rem;
   background: var(--bg-soft);
   color: var(--muted);
   font-size: 0.7rem;
   line-height: 1.25;
-  text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
-.approach-matrix-table thead th:first-child { left: 0; z-index: 5; width: 13rem; }
+.approach-matrix-table thead th:first-child { left: 0; z-index: 5; width: 12rem; vertical-align: bottom; }
+.matrix-issues-axis { position: absolute; top: .375rem; right: .375rem; }
 .approach-matrix-table tbody th {
   position: sticky;
   left: 0;
   z-index: 2;
-  height: 4.5rem;
-  padding: .5rem .75rem;
+  height: 2.75rem;
+  padding: .25rem .5rem;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--bg-soft);
   line-height: 1.25;
 }
 .approach-matrix-table tbody th strong,
 .approach-matrix-table tbody th span { display: block; }
 .approach-matrix-table tbody th strong { font-size: 0.82rem; }
-.approach-matrix-table tbody th span { margin-top: .25rem; color: var(--muted); font-size: 0.7rem; }
+.approach-matrix-table tbody th span { margin-top: .125rem; color: var(--muted); font-size: 0.7rem; }
 .approach-matrix-table td { padding: 0; }
 .matrix-cell {
   display: grid;
   align-content: center;
-  gap: .3125rem;
+  gap: .125rem;
   width: 100%;
-  height: 4.5rem;
-  padding: .5625rem;
+  height: 2.75rem;
+  padding: .25rem .375rem;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--surface);
   color: var(--text);
+  line-height: 1.2;
   text-align: left;
 }
 .matrix-cell strong { font-size: 0.88rem; white-space: nowrap; }
+.matrix-cell strong small { margin-left: .25rem; color: var(--muted); font-size: 0.68rem; font-weight: 400; }
 .matrix-cell span { color: var(--muted); font-size: 0.68rem; white-space: nowrap; }
 .matrix-cell.strong { border-color: color-mix(in srgb, var(--success) 55%, var(--line)); background: color-mix(in srgb, var(--success) 15%, var(--surface)); }
 .matrix-cell.promising { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
@@ -3343,45 +3340,50 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media (hover: hover) and (pointer: fine) {
   .matrix-cell:hover { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 }
-.matrix-detail { min-width: 0; }
-.matrix-detail-heading { align-items: center; padding-bottom: 15px; border-bottom: 1px solid var(--line); }
-.matrix-assessment { padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; }
+.panel-card.matrix-detail { min-width: 0; padding: .875rem; }
+.matrix-detail-heading { align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.matrix-assessment { padding: 4px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; }
 .matrix-assessment.strong { color: var(--success); border-color: color-mix(in srgb, var(--success) 50%, var(--line)); }
 .matrix-assessment.promising { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
 .matrix-assessment.weak { color: var(--risk); border-color: color-mix(in srgb, var(--risk) 50%, var(--line)); }
 .matrix-assessment.early { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 50%, var(--line)); }
-.matrix-detail-grid { display: grid; grid-template-columns: minmax(260px, 0.8fr) minmax(430px, 1.2fr); gap: 14px; margin-top: 16px; }
-.matrix-finding { padding: 17px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
-.matrix-finding h4 { margin: 0 0 8px; }
+.matrix-detail-grid { display: grid; grid-template-columns: minmax(260px, 0.8fr) minmax(430px, 1.2fr); gap: 10px; margin-top: 10px; }
+.matrix-finding { padding: 12px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
 .matrix-finding p { margin: 0; color: var(--text); line-height: 1.55; }
-.matrix-finding .matrix-companion { margin-top: 12px; color: var(--muted); font-size: 0.84rem; }
-.matrix-finding small { display: block; margin-top: 14px; color: var(--muted); }
-.matrix-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.matrix-metrics article { padding: 15px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
+.matrix-finding .matrix-companion { margin-top: 8px; color: var(--muted); font-size: 0.84rem; }
+.matrix-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.matrix-metrics article { padding: 10px 12px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
 .matrix-metrics span,
 .matrix-metrics small { display: block; color: var(--muted); font-size: 0.72rem; }
-.matrix-metrics strong { display: block; margin: 7px 0 4px; font-family: var(--font-display); font-size: 1.25rem; }
-.matrix-evidence { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
-.matrix-evidence-heading { align-items: baseline; }
-.matrix-evidence-heading h4 { margin: 0; }
-.matrix-evidence-heading span { color: var(--muted); font-size: 0.78rem; }
-.matrix-evidence-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 10px; }
-.matrix-evidence-list .evidence-row { min-width: 0; text-align: left; }
-.matrix-evidence-list .evidence-row span { display: -webkit-box; overflow: hidden; margin: 8px 0; color: var(--text); line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.matrix-evidence-list .evidence-row small { color: var(--muted); }
-.matrix-empty { color: var(--muted); }
-.matrix-empty-state { display: grid; gap: 5px; min-height: 0; text-align: center; }
-.matrix-empty-state span { color: var(--muted); }
+.matrix-metrics strong { display: block; margin: 4px 0 2px; font-family: var(--font-display); font-size: 1.25rem; }
+.matrix-evidence { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.matrix-evidence h4 { margin: 0; }
+.matrix-evidence-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.matrix-evidence-list .evidence-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: .78rem;
+  line-height: 1.3;
+}
+.matrix-evidence-list .evidence-row span { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.matrix-evidence-list .evidence-row small { color: var(--muted); font-size: .72rem; text-align: right; }
+.matrix-evidence-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); font-size: .78rem; }
+.matrix-evidence-footer button { min-height: 44px; margin-left: auto; }
+.matrix-empty { margin: 8px 0 0; color: var(--muted); }
 
 @media (max-width: 1050px) {
-  .matrix-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .matrix-detail-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 720px) {
   .matrix-panel-heading { flex-direction: column; }
   .matrix-legend { justify-content: flex-start; }
-  .matrix-summary-grid,
   .matrix-metrics,
   .matrix-evidence-list { grid-template-columns: 1fr; }
   .matrix-detail-heading { align-items: flex-start; flex-direction: column; }
@@ -3647,7 +3649,7 @@ button svg, .legend-dot, .panel-heading > svg, .policy-item > svg, .brief-pill >
   .hero-copy h2 { font-size: 1.5rem; line-height: 1.25; }
   .hero-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); }
   .metric-card strong { font-size: 1.125rem; }
-  .matrix-summary-grid, .model-summary-grid, .report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .model-summary-grid, .report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .layout-grid, .learning-grid { grid-template-columns: minmax(0, 1fr); }
   .table-row-dashboard { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
   .table-row-dashboard > :nth-child(3) { grid-column: 1 / -1; justify-self: start; text-align: start; color: var(--muted); font-size: .8125rem; }
