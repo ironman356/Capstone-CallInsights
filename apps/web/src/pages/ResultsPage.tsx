@@ -95,14 +95,15 @@ function isFirstContactResolved(call: CallCard) {
 }
 
 export default function ResultsPage({ issues, calls, onOpenCall }: ResultsPageProps) {
-  const [selectedIssue, setSelectedIssue] = useState<string | null>(null);
-  const [selectedApproach, setSelectedApproach] = useState<string | null>(null);
+  const [issueSlug, setIssueSlug] = useState<string | null>(null);
+  const [approachName, setApproachName] = useState<string | null>(null);
   const scrollPosition = useRef(0);
   useLayoutEffect(() => {
     window.scrollTo({ top: scrollPosition.current, behavior: "instant" });
     return () => { scrollPosition.current = window.scrollY; };
   }, []);
-  const issue = issues.find((item) => item.slug === selectedIssue);
+  const issue = issues.find((item) => item.slug === issueSlug) ?? issues[0];
+  const selectedIssue = issue?.slug;
   const now = Date.now();
   const weekStart = now - 7 * 24 * 60 * 60 * 1000;
   const issueActivity = new Map<string, { dated: number; recent: number }>();
@@ -116,11 +117,6 @@ export default function ResultsPage({ issues, calls, onOpenCall }: ResultsPagePr
     }
     issueActivity.set(call.issue, activity);
   }
-  const phrasesQuery = useQuery({
-    queryKey: ["common-phrases", issue?.issue, selectedApproach],
-    queryFn: () => api.getCommonPhrases(issue!.issue, selectedApproach!),
-    enabled: Boolean(issue && selectedApproach),
-  });
   const issueCalls = issue ? calls.filter((call) => call.issue === issue.issue) : [];
   const approaches = [...new Set(issueCalls.flatMap((call) => call.behaviors))].sort();
   const outcomeLabels = [...new Set(issueCalls.map((call) => call.outcome))].sort();
@@ -146,7 +142,13 @@ export default function ResultsPage({ issues, calls, onOpenCall }: ResultsPagePr
     || right.calls - left.calls
     || left.approach.localeCompare(right.approach),
   );
-  const selectedMetrics = approachMetrics.find((metrics) => metrics.approach === selectedApproach);
+  const selectedMetrics = approachMetrics.find((metrics) => metrics.approach === approachName) ?? approachMetrics[0];
+  const selectedApproach = selectedMetrics?.approach;
+  const phrasesQuery = useQuery({
+    queryKey: ["common-phrases", issue?.issue, selectedApproach],
+    queryFn: () => api.getCommonPhrases(issue!.issue, selectedApproach!),
+    enabled: Boolean(issue && selectedApproach),
+  });
   const recentApproachCalls = selectedApproach
     ? issueCalls.filter((call) => call.behaviors.includes(selectedApproach)).sort((left, right) => -compareCallRecency(left, right)).slice(0, 5)
     : [];
@@ -231,7 +233,7 @@ export default function ResultsPage({ issues, calls, onOpenCall }: ResultsPagePr
               type="button"
               className={item.slug === selectedIssue ? "active" : ""}
               aria-pressed={item.slug === selectedIssue}
-              onClick={() => { setSelectedIssue(item.slug); setSelectedApproach(null); }}
+              onClick={() => { setIssueSlug(item.slug); setApproachName(null); }}
             >
               <span className="results-issue-name">{titleCase(item.issue)}</span>
               <span className="results-approach-usage">
@@ -255,7 +257,7 @@ export default function ResultsPage({ issues, calls, onOpenCall }: ResultsPagePr
                 type="button"
                 className={metrics.approach === selectedApproach ? "active" : ""}
                 aria-pressed={metrics.approach === selectedApproach}
-                onClick={() => setSelectedApproach(metrics.approach)}
+                onClick={() => setApproachName(metrics.approach)}
               >
                 <span className="results-approach-name">
                   <strong>{titleCase(metrics.approach)}</strong>
@@ -298,8 +300,8 @@ export default function ResultsPage({ issues, calls, onOpenCall }: ResultsPagePr
                       <th scope="row">{row.label}</th>
                       <td><strong>{formatStat(row.value, row.suffix)}</strong></td>
                       <td><strong className={`results-delta ${tone(difference)}`}>{formatDelta(difference, deltaSuffix)}</strong><span>{direction} {row.label === "Calls" ? "approach average" : "issue baseline"}</span></td>
-                      <td><strong className={`results-delta ${tone(bestDifference)}`}>{formatDelta(bestDifference, deltaSuffix)}</strong><button type="button" className="results-approach-link" onClick={() => setSelectedApproach(best.approach)}>{titleCase(best.approach)}</button></td>
-                      <td><strong className={`results-delta ${tone(worstDifference)}`}>{formatDelta(worstDifference, deltaSuffix)}</strong><button type="button" className="results-approach-link" onClick={() => setSelectedApproach(worst.approach)}>{titleCase(worst.approach)}</button></td>
+                      <td><strong className={`results-delta ${tone(bestDifference)}`}>{formatDelta(bestDifference, deltaSuffix)}</strong><button type="button" className="results-approach-link" onClick={() => setApproachName(best.approach)}>{titleCase(best.approach)}</button></td>
+                      <td><strong className={`results-delta ${tone(worstDifference)}`}>{formatDelta(worstDifference, deltaSuffix)}</strong><button type="button" className="results-approach-link" onClick={() => setApproachName(worst.approach)}>{titleCase(worst.approach)}</button></td>
                     </tr>
                   );
                 })}
