@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, ArrowRight, BrainCircuit, FileDown, GitBranchPlus, Pencil, RefreshCw, ShieldCheck, Sparkles, Target, X } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "./api";
-import { pageFromPath, pathFromPage, type PageKey } from "./navigation";
+import { PAGE_META, pageFromPath, pathFromPage, type PageKey } from "./navigation";
 import AdminAiGovernancePage from "./pages/AdminAiGovernancePage";
 import AskCiPage from "./pages/AskCiPage";
 import FieldModePage from "./pages/FieldModePage";
@@ -130,78 +130,6 @@ function StrategyDeadlineEditor({
     </div>
   );
 }
-
-const PAGE_META: Record<PageKey, { title: string; description: string }> = {
-  "transcript-review": { title: "Call Review", description: "Review agent behavior and compare responses against the transcript." },
-  "compare-approaches": {
-    title: "Compare approaches",
-    description: "Compare up to four approaches.",
-  },
-  results: {
-    title: "Issue Deep Dive",
-    description: "Explore an issue, inspect agent approaches, and read supporting transcripts.",
-  },
-  "approach-matrix": {
-    title: "Approach Effectiveness Matrix",
-    description: "Compare approach outcomes across issues and inspect the evidence behind each signal.",
-  },
-  "approach-portfolio": {
-    title: "Approach Portfolio",
-    description: "Explore modeled adoption, consistency, and outcome impact to prioritize approaches.",
-  },
-  overview: {
-    title: "Overview",
-    description: "Executive view of call drivers, outcomes, sentiment movement, and active action plans.",
-  },
-  issues: {
-    title: "Issues",
-    description: "Track recurring customer problems, supporting evidence, and patterns across calls.",
-  },
-  calls: {
-    title: "Calls",
-    description: "Review representative calls, transcript details, and signal extraction for specific interactions.",
-  },
-  solutions: {
-    title: "Story → Solution",
-    description: "Compare response behaviors within an issue cluster, inspect evidence, and turn promising signals into a valid test.",
-  },
-  strategies: {
-    title: "Action Plans",
-    description: "Manage improvement plans, ownership, and progress against the issues driving performance.",
-  },
-  learning: {
-    title: "Monitoring",
-    description: "See refresh status, control checks, and the operating health of the analytics workflow.",
-  },
-  "model-approaches": {
-    title: "Model Approaches",
-    description: "Compare topic-mapping and agent-approach extraction methods on the same frozen benchmark.",
-  },
-  "ask-ci": {
-    title: "Ask CI",
-    description: "Use the assistant to find the right page, explain a metric, or navigate directly to supporting detail.",
-  },
-  "live-command": {
-    title: "Live Incident Command",
-    description: "Leadership-ready incident room with executive brief, change detection, evidence routing, guided answers, and AR field mode.",
-  },
-  field: {
-    title: "Field Mode",
-    description: "Phone-first issue field with camera-gated AR controls.",
-  },
-  governance: {
-    title: "Governance",
-    description: "Review architecture, evidence policy, and control surfaces in one governed workspace.",
-  },
-  "visual-lab": {
-    title: "Visual Lab",
-    description: "Design exploration workspace.",
-  },
-  reports: {
-    title: "Reports",
-    description: "Leadership-ready export package with totals, highlights, and issue-level reporting.",
-  },
-};
 
 function App() {
   const queryClient = useQueryClient();

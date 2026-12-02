@@ -2479,6 +2479,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .nav-card:hover { background: var(--surface-strong); }
 }
 .nav-card strong { font-size: .86rem; font-weight: 650; line-height: 1.35; overflow-wrap: normal; }
+.nav-card .nav-description { display: none; margin-top: 4px; color: var(--muted); font-size: .78rem; line-height: 1.4; }
+.nav-card:focus-visible .nav-description { display: block; }
+@media (hover: none) {
+  .nav-card .nav-description { display: block; }
+}
 .nav-card.active { background: var(--surface-accent); border-color: transparent; color: var(--accent); }
 .sidebar-footer { display: grid; gap: 12px; padding: 14px 1rem 1rem; border-top: 1px solid var(--line); }
 .sidebar-summary { gap: 8px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
