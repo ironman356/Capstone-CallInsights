@@ -95,6 +95,26 @@ const PAGE_GUIDES: Record<PageKey, { title: string; summary: string; highlights:
     summary: "Combines executive briefing, change detection, evidence routing, guided Ask CI cards, and tablet AR field mode.",
     highlights: ["Meeting brief", "What changed", "Evidence-to-action", "AR issue constellation"],
   },
+  "alex-agent": {
+    title: "Alex Voice Agent",
+    summary: "Shows the voice agent's live call state, evidence-linked recommendation, supervisor handoff, and tablet AR decision view.",
+    highlights: ["Live call", "Decision guardrails", "Human handoff", "Prism training preview"],
+  },
+  "alex-coach": {
+    title: "Alex Turn Coach",
+    summary: "On every customer turn, detects the issue mix and recommends the agent behaviors linked to resolution on real SPS calls, with a suggested next line.",
+    highlights: ["Issue mix detection", "Do / avoid behaviors", "Suggested next line", "LLM vs observed labels"],
+  },
+  "knowledge-graph": {
+    title: "Knowledge Graph",
+    summary: "Shows which agent behaviors appear in which customer issues across all calls, and lets the team leave comments and tags on any issue or behavior.",
+    highlights: ["Issue → behavior links", "Call counts per link", "Team annotations", "Open supporting calls"],
+  },
+  simulator: {
+    title: "Call Simulator",
+    summary: "Speak or type a customer turn, try an agent reply, and see the redacted transcript, predicted outcome, detected behaviors, sentiment and escalation risk.",
+    highlights: ["Voice input", "PII redaction", "Predicted outcome", "Escalation and repeat-call risk"],
+  },
   field: {
     title: "Field Mode",
     summary: "Provides a phone-first issue field with camera-gated AR controls.",

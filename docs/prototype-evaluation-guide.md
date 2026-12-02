@@ -90,12 +90,12 @@ There is no mutable production database in this prototype, so reset is lightweig
 - If needed, restart:
 
 ```powershell
-cd c:\Users\Prachi\OneDrive\Documents\callinsight\apps\api
+cd apps\api
 uvicorn app.main:app --reload
 ```
 
 ```powershell
-cd c:\Users\Prachi\OneDrive\Documents\callinsight\apps\web
+cd apps\web
 npm run dev
 ```
 

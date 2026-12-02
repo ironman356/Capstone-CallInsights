@@ -1,0 +1,144 @@
+\documentclass[10pt]{article}
+
+\usepackage[letterpaper,landscape,margin=0.6in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist{itemsep=1pt, topsep=2pt}
+\pagestyle{plain}
+
+\title{CallInsights -- Alex Voice Agent\\ Final Release Feature List}
+\author{Prachi Aswani, Alex Held, Anshul Kasera, Abdulrahman Al Hattali\\
+CS 4500 Capstone, in partnership with Select Portfolio Servicing (SPS)}
+\date{November 30, 2026}
+
+\begin{document}
+\maketitle
+
+\section*{Project summary}
+What if an AI voice agent could learn from thousands of real customer conversations before taking its next call?
+Meet Alex, an AI-powered aid for mortgage-servicing call centers developed by the CallInsights team with
+Select Portfolio Servicing. Our system analyzes customer calls to find agent behaviors associated with successful
+resolutions and uses those findings to guide Alex's responses and human handoffs. Explore interactive conversation
+dashboards, see Alex's decision process in augmented reality, and discover our vision for a holographic prism that
+brings the voice agent to life for team training.
+
+Team web page: \url{http://callinsightsuofu.com}
+
+\section*{Feature list}
+Sorted by rank, then by main contributor. LoC is shown as total, then hand-written / AI-assisted.
+
+{\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{c >{\raggedright\arraybackslash}p{4.1cm} l >{\raggedright\arraybackslash}p{3.4cm}
+  r c l >{\raggedright\arraybackslash}p{6.2cm}}
+\toprule
+Rank & Feature & Status & Main contributor & LoC & Hand / AI & Type & Notes \\
+\midrule
+\endfirsthead
+\toprule
+Rank & Feature & Status & Main contributor & LoC & Hand / AI & Type & Notes \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+
+1 & Core web interface (React + Vite shell, navigation, API client) & Completed & Alex -- with Abdulrahman & 2,518 & 1,259 / 1,259 & Generator &
+  Vite scaffold personalized into a 21-page app with side navigation, overview and control rail. \\
+1 & Transcript ingestion (metadata + PII masking) & Completed & Prachi & 773 & 387 / 386 & Scratch &
+  Text and JSONL feeds, incremental ingest, PII redaction, 100-call synthetic demo corpus. \\
+1 & Backend API (FastAPI) & Completed & Prachi & 735 & 368 / 367 & Testing/CI/API &
+  REST endpoints for every screen, Pydantic schemas, health check, Swagger docs. \\
+1 & Call segmentation & Completed & Prachi & 56 & 28 / 28 & Scratch &
+  Turns split into opening / middle / closing sections and issue segments. \\
+1 & Issue classification & Completed & Prachi & 1,212 & 606 / 606 & Scratch &
+  Adaptive clustering on demo data; 12 issues discovered on real SPS calls; best detector 0.452 macro-F1. \\
+1 & Behavior extraction & Completed & Prachi & 166 & 83 / 83 & Scratch &
+  Behavior lexicon, later replaced by 30 data-discovered behavior types. \\
+1 & Sentiment analysis over time & Completed & Prachi & 39 & 20 / 19 & Glue &
+  Per-section sentiment with a local RoBERTa model and lexical fallback. \\
+1 & Outcome classification & Completed & Prachi & 310 & 155 / 155 & Glue &
+  Two resolution labels: SPS summary + 7-day callback, and an LLM judge (Qwen3-32B). \\
+1 & Triple Engine (problem / behavior / outcome) & Completed & Prachi -- with Anshul & 398 & 199 / 199 & Scratch &
+  Correlation, lift and significance per issue and behavior, with evidence calls. \\
+1 & Real SPS data connector & Added & Prachi & 486 & 243 / 243 & Glue &
+  SQL export, pseudonymization, SPS summary parsing, contact history. \\
+\midrule
+2 & Evidence pack export (PDF report) & Completed & Abdulrahman (UI) -- backend by Prachi & 164 & 82 / 82 & Scratch &
+  Reports page and server-generated PDF. \\
+2 & Strategy management & Completed & Abdulrahman (UI) -- backend by Prachi & 354 & 177 / 177 & Scratch &
+  Action plans with owner, deadline and status; script pilot panel. \\
+2 & Issue Explorer & Completed & Alex & 118 & 59 / 59 & Scratch &
+  Volume, outcome mix, sentiment, behaviors and example calls per issue. \\
+2 & Call drilldown & Completed & Alex & 252 & 126 / 126 & Scratch &
+  Transcript with extracted signals and a transcript story graph. \\
+2 & Daily insights feed + monthly recalibration & Completed & Alex (UI) -- backend by Prachi & 180 & 90 / 90 & Scratch &
+  Emerging issues and one-click pipeline re-run. \\
+2 & Effectiveness tracking & Completed & Prachi -- with Anshul & 29 & 15 / 14 & Scratch &
+  Baseline vs observed measurements; impact estimated with off-policy evaluation. \\
+2 & Smart alerts & Completed & Prachi -- with Anshul & 115 & 58 / 57 & Scratch &
+  Escalation alerts on the Monitoring page with evidence calls and dismiss. \\
+2 & Natural language query (Ask CI) & Completed & Prachi (backend) -- UI by Alex and Abdulrahman & 750 & 375 / 375 & Glue &
+  Plain-English questions answered with cited calls; external LLMs disabled on SPS data. \\
+2 & Solution Story & Added & Prachi (backend) -- UI by Alex and Abdulrahman & 643 & 322 / 321 & Scratch &
+  Behavior map and conversation routes linked to supporting calls. \\
+2 & Voice-to-Insight & Completed & Prachi & 85 & 43 / 42 & Glue &
+  Live microphone input (browser speech recognition), PII redaction, then analysis in the Call Simulator. \\
+\midrule
+3 & AI transparency / governance & Completed & Abdulrahman -- backend by Prachi & 144 & 72 / 72 & Scratch &
+  Governance pages and per-call transparency report. \\
+3 & Story dashboards* & Added & Alex & 1,208 & 604 / 604 & Scratch &
+  Matrix, map, comparison and portfolio views linked to transcript evidence. \\
+3 & Hybrid model approaches (ML + LLM rerank) & Added & Anshul -- UI by Abdulrahman & 3,058 & 1,529 / 1,529 & Scratch &
+  Benchmark of ML and LLM approaches on a shared test set; Model Approaches page. \\
+3 & Alex hologram and AR experience & Completed & Prachi & 2,022 & 1,011 / 1,011 & Scratch &
+  Alex decision states and human handoff, tablet AR Field Mode, hologram prism preview. \\
+3 & Hologram / AR design system & Added & Prachi & 3,791 & 1,896 / 1,895 & Polish &
+  Shared styles for the app, AR and hologram views; UI design lab. \\
+3 & Causal behavior study* & Added & Prachi & 1,708 & 854 / 854 & Scratch &
+  Double ML on 10,000 real calls, replicated on a later month, placebo-tested. \\
+3 & Strategy recommendations (Alex Turn Coach) & Completed & Prachi & 493 & 247 / 246 & Scratch &
+  Do / avoid behaviors for the call type on every customer turn. \\
+3 & Predictive analytics & Completed & Prachi -- with Anshul & 231 & 116 / 115 & Scratch &
+  Resolution prediction (0.85 AUC) plus escalation and repeat-call risk. \\
+3 & Call simulation tool & Completed & Prachi & 110 & 55 / 55 & Scratch &
+  Customer turn + agent reply gives predicted outcome, behaviors, sentiment and risk. \\
+3 & Knowledge graph & Completed & Prachi -- with Anshul & 190 & 95 / 95 & Scratch &
+  Interactive issue--behavior graph weighted by shared calls. \\
+3 & Insight annotation & Completed & Prachi & 50 & 25 / 25 & Scratch &
+  Team comments and tags on any graph node, saved on the server. \\
+\midrule
+-- & Automated tests and GitLab CI & Completed & All & 2,489 & 1,245 / 1,244 & Testing/CI/API &
+  144 Python tests and 3 web tests; CI builds the frontend on every branch. \\
+\end{longtable}}
+
+\textbf{Notes.}
+\begin{itemize}
+  \item * Moved from Rank 2 / Rank 1 to Rank 3 because the work grew well beyond the original estimate.
+  \item LoC counts non-blank, non-comment lines, measured with a script. Libraries, build output, data files and the demo
+        transcripts are not counted. Total: about 25,500 lines.
+  \item The hand-written / AI-assisted split is the team's estimate.
+\end{itemize}
+
+\section*{Rank 3 feature per team member}
+\begin{itemize}
+  \item \textbf{Prachi Aswani:} Alex hologram and AR experience with its design system; causal behavior study and the
+        Alex Turn Coach. Also built the backend.
+  \item \textbf{Alex Held:} Story dashboards.
+  \item \textbf{Anshul Kasera:} Hybrid model approaches (ML retrieval + LLM rerank).
+  \item \textbf{Abdulrahman Al Hattali:} AI transparency and governance.
+\end{itemize}
+
+\section*{Changes since the CS 4000 design}
+We moved from synthetic transcripts to 10,000 real SPS calls, replaced hand-written issue and behavior lists with
+data-discovered ones, and added causal analysis so recommendations are not just correlations. At SPS's request, the
+Rank 3 work was focused on guiding the Alex voice agent.
+
+\end{document}

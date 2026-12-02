@@ -348,9 +348,18 @@ def _read_text_lines(path: Path) -> list[str]:
     return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+_GLUED_SENTENCE = re.compile(r"(?<=[.?!])(?=[A-Z])")
+
+
+def _normalize_transcript_text(text: str) -> str:
+    # SPS TranscriptionLog rows separate turns with a literal "\n" and glue sentences together ("Hello?Hello?").
+    text = text.replace("\\r\\n", "\n").replace("\\n", "\n")
+    return "\n".join(_GLUED_SENTENCE.sub(" ", line) for line in text.splitlines())
+
+
 def _extract_turns(text: str) -> list[Turn]:
     turns: list[Turn] = []
-    for raw_line in text.splitlines():
+    for raw_line in _normalize_transcript_text(text).splitlines():
         line = raw_line.strip()
         if not line or ":" not in line:
             continue
@@ -1465,6 +1474,8 @@ class Rank1PipelineService:
 
     def _generate_ask_ci_with_gemini(self, prompt: str) -> str | None:
         if os.getenv("ASK_CI_PROVIDER", "").lower() != "gemini":
+            return None
+        if not settings.EXTERNAL_LLM_ALLOWED:
             return None
 
         api_key = os.getenv("GEMINI_API_KEY")

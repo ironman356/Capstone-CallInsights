@@ -21,6 +21,12 @@ def build_knowledge_graph(bundle: dict) -> dict:
     return {"nodes": list(nodes.values()), "edges": edges}
 
 
+def list_annotations(path: Path, node_id: str | None = None) -> list[dict]:
+    """Return saved annotations, optionally only those attached to one graph node."""
+    annotations = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    return [item for item in annotations if node_id is None or item["node_id"] == node_id]
+
+
 def add_annotation(path: Path, node_id: str, text: str, author: str) -> dict:
     path.parent.mkdir(parents=True, exist_ok=True)
     annotations = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []

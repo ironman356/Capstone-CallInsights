@@ -8,6 +8,7 @@ import type {
   StrategyUpdateInput,
   WorkspacePayload,
 } from "./types";
+import type { Annotation, InsightAlert, KnowledgeGraph, SimulationResult, VoiceIntake } from "./insightTypes";
 
 const API_ROOT = import.meta.env.VITE_API_ROOT ?? "/api/rank1";
 
@@ -35,6 +36,21 @@ export interface ExportReportResponse {
 }
 
 export const api = {
+  getAlerts: () => request<{ alerts: InsightAlert[] }>("/alerts"),
+  dismissAlert: (alertId: string) => request<InsightAlert>(`/alerts/${encodeURIComponent(alertId)}/dismiss`, { method: "POST" }),
+  getKnowledgeGraph: () => request<KnowledgeGraph>("/knowledge-graph"),
+  getAnnotations: (nodeId?: string) =>
+    request<{ annotations: Annotation[] }>(`/annotations${nodeId ? `?${new URLSearchParams({ node_id: nodeId })}` : ""}`),
+  addAnnotation: (payload: { node_id: string; text: string; author: string }) =>
+    request<Annotation>("/annotations", { method: "POST", body: JSON.stringify(payload) }),
+  intakeVoiceTranscript: (transcript_text: string, source_reference: string) =>
+    request<VoiceIntake>("/voice-transcripts", { method: "POST", body: JSON.stringify({ transcript_text, source_reference }) }),
+  simulateCall: (customer_text: string, agent_response: string) =>
+    request<SimulationResult>("/simulate-call", { method: "POST", body: JSON.stringify({ customer_text, agent_response }) }),
+  getCoachMeta: (label: import("./coachTypes").CoachLabel) => request<import("./coachTypes").CoachMeta>(`/sps-coach/meta?${new URLSearchParams({ label })}`),
+  coachRecommend: (turns: import("./coachTypes").CoachTurn[], label: import("./coachTypes").CoachLabel) =>
+    request<import("./coachTypes").CoachRecommendation>("/sps-coach/recommend", { method: "POST", body: JSON.stringify({ turns, label }) }),
+  getSpsStudy: () => request<import("./spsStudyTypes").SpsStudy>("/sps-study"),
   getSolutions: () => request<import("./solutionTypes").DiscoveryReport>("/solutions"),
   getScriptExperiments: () => request<{ experiments: import("./solutionTypes").ScriptExperiment[] }>("/script-experiments"),
   createScriptExperiment: (issue_slug: string) => request<import("./solutionTypes").ScriptExperiment>("/script-experiments", { method: "POST", body: JSON.stringify({ issue_slug }) }),

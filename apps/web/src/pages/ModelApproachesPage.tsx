@@ -1,5 +1,6 @@
 import { BrainCircuit, CheckCircle2, Database, FlaskConical, GitCompareArrows, HelpCircle, ShieldAlert, Sparkles, Target } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Text, Tooltip, XAxis, YAxis } from "recharts";
+import SpsStudyPanel from "./SpsStudyPanel";
 import { approachExtractionResults, benchmarkSummary, modelApproaches, type ModelFamily } from "../modelApproachData";
 
 const FAMILY_COLORS: Record<ModelFamily, string> = {
@@ -62,9 +63,10 @@ export default function ModelApproachesPage() {
 
   return (
     <section className="model-approaches-page">
+      <SpsStudyPanel />
       <div className="model-hero panel-card">
         <div>
-          <p className="section-kicker">Decision Lab</p>
+          <p className="section-kicker">Decision Lab · synthetic benchmark</p>
           <h3>Compare call-modelling approaches on one frozen benchmark.</h3>
           <p>Every result below uses the same synthetic mortgage-call split. The hybrid score is a blind transcript-only Codex-agent run; all other scores come from the local reproducible benchmark.</p>
         </div>

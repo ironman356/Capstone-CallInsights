@@ -1,0 +1,613 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[table]{xcolor}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true, linkcolor=blue!50!black, urlcolor=blue!50!black}
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.15}
+
+\definecolor{good}{RGB}{0,110,60}
+\definecolor{bad}{RGB}{170,30,30}
+\definecolor{band}{RGB}{235,240,248}
+\newcommand{\Strong}{\textbf{Strong}}
+\newcommand{\Likely}{Likely}
+\newcommand{\Do}{\textcolor{good}{\textbf{Do}}}
+\newcommand{\Avoid}{\textcolor{bad}{\textbf{Avoid}}}
+\newcommand{\pp}{\,pts}
+\newcommand{\issuerow}[1]{\rowcolor{band}\multicolumn{5}{l}{\textbf{#1}}\\}
+
+\title{\textbf{CallInsights: Which Agent Behaviors Lead to Resolved Calls}\\[4pt]
+\large Results from 10,000 real SPS calls (January--March 2026)}
+\author{CallInsights Capstone Team}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+We analyzed 10,000 real SPS customer service calls to answer one question:
+\emph{for each kind of call, what should the agent say or do so the customer's problem gets solved?}
+We let the data define the call types (12 issues) and the agent behaviors (30 behavior types) instead of
+writing rules by hand, then measured which behaviors raise or lower the chance a call is resolved,
+using methods that account for how hard the call was and how good the agent is in general.
+Every result was found on January--February calls and then re-checked on March calls.
+The clearest lesson: \textbf{agents who complete the task in the call (for example, giving the actual routing and
+account details) resolve far more calls; agents who push work back to the customer (more paperwork, sending
+documents, ``I can't help with that'') resolve far fewer.} If agents followed our per-call-type recommendations,
+we estimate resolution would rise by roughly \textbf{7 to 10 percentage points}.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%==========================================================================
+\section{Summary for the meeting}
+%==========================================================================
+
+\subsection*{Five key findings}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Giving concrete account details is the strongest positive behavior.}
+        ``Provide routing and account number details'' adds about \textbf{+8 points} of resolution
+        in January--February and \textbf{+10 points} in March, after adjusting for everything else.
+        It is recommended in 8 of the 12 call types.
+  \item \textbf{Pushing work back to the customer hurts.}
+        Requesting additional paperwork ($-9$ to $-13$ points), sending a document ($-5$ to $-7$),
+        and saying ``I'm unable to assist'' or ``I don't have that information'' ($-5$ to $-8$) consistently
+        go with unresolved calls.
+  \item \textbf{What works depends on the call type.} For example, on payoff calls asking how the agent can help
+        and verifying account access matter; on late-fee calls, sending documents to the customer's address
+        and discussing a payment plan help. Section~\ref{sec:permix} gives the full ``do / avoid'' list per call type.
+  \item \textbf{Mortgage assistance status calls are the hardest} (about 10\% resolved, and 31\% call back about the
+        same issue within 7 days). We found no behavior that reliably fixes them, only behaviors to avoid.
+        This looks like a process problem, not an agent-skill problem.
+  \item \textbf{The recommendations should pay off.} Testing on March calls the model never trained on, following the
+        recommended behavior is worth an estimated \textbf{+7 to +10 points} of resolution. Picking a behavior at
+        random is worth nothing ($-1$ to $-2$ points).
+\end{enumerate}
+
+\subsection*{Behaviors at a glance (all call types combined)}
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textcolor{good}{\textbf{Helps resolution}} & \textcolor{bad}{\textbf{Hurts resolution}} \\
+\midrule
+Provide routing and account number details & Request additional paperwork \\
+Ask how you can assist / offer assistance  & Mention mortgage assistance (when not asked) \\
+Verify account access                       & Send the document (instead of solving now) \\
+Ask for name details (verify the caller)   & Say ``unable to assist'' / ``don't have information'' \\
+Mention late fees (be upfront about costs)  & Negative phrasing; ``did you do \ldots?'' questions \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{How accurate are our models?}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Predicting whether a call will resolve:} 0.82--0.85 AUC (0.5 = coin flip, 1.0 = perfect).
+  \item \textbf{Detecting what the call is about from the customer's words:} 0.45 macro-F1 across 12 issues.
+        This is our best so far, from combining classic machine learning with an LLM. It is moderate; many calls
+        cover several overlapping payment topics.
+\end{itemize}
+
+%==========================================================================
+\section{The data and what ``resolved'' means}
+%==========================================================================
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{10,000 real SPS calls} from the TranscriptionLog table, January--March 2026, with
+        transcripts, the SPS call summary, agent, and dates. 45\% of calls cover more than one issue.
+  \item \textbf{Two time periods.} We \emph{discovered} results on January--February (5,973 calls) and \emph{re-checked}
+        them on March (4,027 calls). A behavior counts as a real finding only if it holds up in both.
+  \item \textbf{Privacy.} All processing ran on SPS machines and the SPS internal GPU server. No call data was sent to
+        any outside service, and this report contains no transcript text or customer identifiers.
+\end{itemize}
+
+There is no ``resolved'' field in the data, so we built two definitions and report both:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}X r}
+\toprule
+\textbf{Label} & \textbf{A call is ``resolved'' when\ldots} & \textbf{Share resolved} \\
+\midrule
+SPS-summary label & the SPS call summary lists \emph{no} ``issues not yet addressed'' \textbf{and} the customer does not
+call back about the same issue within 7 days & 24.5\% \\
+LLM label (main) & an AI model (Qwen3-32B, on the SPS GPU) reads the full transcript and judges the issue
+was resolved during the call \textbf{and} there is no same-issue callback within 7 days & 32.7\% \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The two labels agree on 79--81\% of calls. The AI judge read all 10,000 calls with no errors and rated
+34\% resolved, 52\% partially resolved, 11\% unresolved, and 3\% escalated. Most results below use the LLM label;
+the SPS-summary label gives the same overall picture (Section~\ref{sec:causal}).
+
+%==========================================================================
+\section{Step 1: Finding what calls are about (12 issues)}
+%==========================================================================
+
+\textbf{What we did.} We did not use a hand-written list of call reasons. Instead, we grouped the
+``reason for the call'' parts of the SPS summaries into topics automatically, then used an AI model to give each
+topic a plain-English name.
+
+\textbf{Methods compared (25 combinations).} Five topic-finding methods were each tried with 12, 16, 20, 25 and 30 topics:
+\begin{itemize}[leftmargin=*]
+  \item NMF (matrix factorization),
+  \item LDA (classic topic model),
+  \item k-means on word counts (TF-IDF),
+  \item k-means on compressed word meaning (LSA),
+  \item k-means on MiniLM sentence embeddings.
+\end{itemize}
+Each was scored on three things:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{coherence:} do a topic's words belong together?
+  \item \textbf{stability:} do we get the same topics when we rerun it?
+  \item \textbf{learnability:} can the topic be recognized from the customer's own words?
+\end{itemize}
+\textbf{NMF with 12 topics} ranked best on all three.
+
+\begin{center}
+\begin{tabular}{l r r r}
+\toprule
+\textbf{Issue (call type)} & \textbf{Share of calls} & \textbf{Resolved*} & \textbf{Same-issue callback in 7 days} \\
+\midrule
+Account Inquiry                          & 23.5\% & 23.6\% & 15.6\% \\
+Payoff Request                           & 17.6\% & 25.9\% & 20.8\% \\
+Missed or Automatic Payments$^\dagger$   & 16.4\% & 20.1\% & 11.1\% \\
+Mortgage Assistance Application Status  & 15.4\% & \textcolor{bad}{9.6\%} & \textcolor{bad}{30.7\%} \\
+Tax Form Request                         & 15.0\% & 29.6\% & 14.0\% \\
+Payment Confirmation                     & 14.2\% & 28.3\% & 17.2\% \\
+Homeowner Insurance Issues               & 12.8\% & 19.4\% & 17.6\% \\
+Monthly Mortgage Payment Questions$^\dagger$ & 10.3\% & 25.6\% & 9.5\% \\
+Late Payment Fees                        &  7.0\% & 29.4\% &  7.7\% \\
+Make Payment                             &  6.2\% & 37.8\% &  7.5\% \\
+Select Portfolio Servicing Transfer     &  4.9\% & 24.5\% & 13.4\% \\
+Schedule Payment                         &  3.5\% & 31.9\% &  5.5\% \\
+\bottomrule
+\end{tabular}
+
+\footnotesize{*SPS-summary label. Shares add to more than 100\% because a call can have several issues.
+$^\dagger$The AI gave both of these topics the name ``Mortgage Payment Issues''; we renamed them from their
+descriptions (one is about missed or automatic payments, the other about the monthly payment itself).}
+\end{center}
+
+%==========================================================================
+\section{Step 2: Finding what agents do (30 behavior types)}
+%==========================================================================
+
+\textbf{What we did.}
+\begin{enumerate}[leftmargin=*]
+  \item We took every agent sentence from the first 75\% of each call (400,573 sentences). We stop at 75\% so we
+        study what the agent did \emph{before} the outcome was decided, not the goodbye.
+  \item We grouped similar sentences automatically into behavior types.
+  \item An AI model gave each type a plain-English name and marked whether it is \emph{actionable}, meaning
+        something an agent can choose to do. For example, ``Greet caller'' and ``Inform about call recording''
+        are required scripts, so they are not actionable.
+\end{enumerate}
+
+\textbf{Methods compared (16 combinations).} Four ways of grouping sentences (MiniLM embeddings, LSA, TF-IDF, NMF),
+each with 20, 30, 40 and 60 groups. We scored each by:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{coherence:} are a group's sentences alike?
+  \item \textbf{stability:} does the same grouping come back when rerun?
+  \item \textbf{outcome signal:} do the behaviors help predict resolution on March calls?
+\end{itemize}
+\textbf{Winner:} MiniLM embeddings with 30 groups, which reached 0.75 AUC from behavior types alone.
+On average, a call contains about 13 of the 30 behavior types.
+
+\textbf{First version, for comparison.} Before this, we used a hand-written list of 18 behaviors (empathy,
+explaining why, timelines, and so on) matched by keywords. It found a few consistent patterns. Verifying identity
+and placing the customer on hold went with resolution. Transfers, explaining why something happened, stating a
+policy limit, and apologizing went against it. But hand-written rules miss how agents actually talk, and choosing
+them by hand bakes in our assumptions. The data-driven behaviors replaced it, and they confirm the same themes.
+
+%==========================================================================
+\section{Step 3: Which behaviors change resolution (all calls)}
+\label{sec:causal}
+%==========================================================================
+
+\subsection{How we measured it, in plain words}
+Simply comparing ``calls where the agent did X'' with ``calls where they didn't'' is misleading. Hard calls make
+agents behave differently, and strong agents do many things at once. So we used two methods that compare
+\emph{like with like}. Both account for:
+\begin{itemize}[leftmargin=*]
+  \item the call's issues,
+  \item what the customer said in their first two turns,
+  \item call length,
+  \item prior calls in the last 30 days,
+  \item the month,
+  \item the agent's own habits,
+  \item all the other behaviors in the call.
+\end{itemize}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Adjusted logistic regression} with a separate baseline for each agent. Results are reported as
+        an \emph{odds ratio}: 2.0 means the odds of resolution are twice as high when the behavior is used.
+  \item \textbf{Causal machine learning (Double Machine Learning).} Flexible models first predict both the outcome
+        and how likely the agent is to use the behavior. The effect is then measured only on the part that
+        those predictions could not explain. Results are in \emph{percentage points}: +8 means 8 more resolved
+        calls out of every 100.
+\end{enumerate}
+
+\textbf{The rule for a real finding.} A behavior is \Strong{} only if its effect is clearly non-zero, in the same
+direction, in \emph{both} January--February and March (95\% confidence intervals that exclude zero, with
+agent-level uncertainty). It is \Likely{} if it was clear in January--February and pointed the same way in March.
+
+\subsection{Results, LLM label (causal ML, percentage points of resolution)}
+\begin{center}
+\begin{tabular}{l r r l}
+\toprule
+\textbf{Behavior} & \textbf{Jan--Feb} & \textbf{March} & \textbf{Finding} \\
+\midrule
+\textcolor{good}{Provide routing and account number details} & \textcolor{good}{+8.0} & \textcolor{good}{+10.0} & \Strong{} helps \\
+Ask for name details                         & +4.5 & +1.0  & \Likely{} helps \\
+Encourage customer action                     & $-2.7$ & $-0.8$  & \Likely{} hurts \\
+Troubleshoot system display issues            & $-3.1$ & $-0.6$  & \Likely{} hurts \\
+Offer assistance proactively                  & $-3.5$ & $-3.1$  & \Strong{} hurts \\
+Confirm scheduling date                       & $-3.9$ & $-0.6$  & \Likely{} hurts \\
+Mention the payment amount (not actionable)   & $-6.3$ & $-3.3$  & \Strong{} hurts \\
+Send the document                             & $-6.6$ & $-4.8$  & \Strong{} hurts \\
+Mention mortgage assistance                   & $-8.8$ & $-6.9$  & \Strong{} hurts \\
+\textcolor{bad}{Request additional paperwork}  & \textcolor{bad}{$-9.2$} & \textcolor{bad}{$-13.0$} & \Strong{} hurts \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The adjusted regression (odds ratios) agrees and adds a few more positives that hold in both periods:
+\begin{itemize}[leftmargin=*]
+  \item routing and account details: 1.9$\times$ $\rightarrow$ 2.1$\times$,
+  \item ask how to assist: 1.3$\times$ $\rightarrow$ 1.4$\times$,
+  \item verify account access: 1.3$\times$ $\rightarrow$ 1.4$\times$,
+  \item mention late fees: 1.2$\times$ $\rightarrow$ 1.3$\times$,
+  \item ask for name details: 1.5$\times$ $\rightarrow$ 1.2$\times$.
+\end{itemize}
+
+\subsection{Results, SPS-summary label (causal ML, percentage points)}
+This label uses its own set of behavior groups (60 types), so the names differ slightly, but the story is the same.
+\begin{center}
+\begin{tabular}{l r r l}
+\toprule
+\textbf{Behavior} & \textbf{Jan--Feb} & \textbf{March} & \textbf{Finding} \\
+\midrule
+\textcolor{good}{Offer assistance}                   & \textcolor{good}{+5.4} & \textcolor{good}{+7.3} & \Strong{} helps \\
+\textcolor{good}{Provide routing and account numbers} & \textcolor{good}{+3.9} & \textcolor{good}{+4.9} & \Strong{} helps \\
+State need for documentation        & $-2.4$ & $-4.6$ & \Strong{} hurts \\
+Offer assistance options            & $-2.6$ & $-2.9$ & \Strong{} hurts \\
+Ask if the customer did something   & $-3.8$ & $-3.5$ & \Strong{} hurts \\
+Use negative phrasing               & $-4.2$ & $-5.3$ & \Strong{} hurts \\
+Say they don't have information     & $-5.9$ & $-5.1$ & \Strong{} hurts \\
+Say unable to assist                & $-8.2$ & $-5.9$ & \Strong{} hurts \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{How to read these results}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Clear pattern:} \emph{solve it now} beats \emph{send it later}. Giving concrete details, verifying
+        access, and asking how to help go with resolution. Paperwork requests, mailing documents, and ``I can't''
+        go against it.
+  \item \textbf{Some negatives describe situations, not choices.} For example, ``Mention mortgage assistance'' or
+        ``Request additional paperwork'' often happen because the customer's case needs them. The advice is not to
+        hide options or skip required documents. It is that these calls rarely finish in one call, so they need a
+        better process: one complete list of documents, a clear timeline, and proactive follow-up.
+  \item \textbf{These are patterns in past calls, not a controlled experiment.} We adjusted for everything we
+        could measure, but something unmeasured could still play a part. A small pilot (Section~\ref{sec:next}) is
+        the way to confirm cause and effect.
+\end{itemize}
+
+%==========================================================================
+\section{Step 4: What works in each type of call}
+\label{sec:permix}
+%==========================================================================
+
+This is the main deliverable: a \Do{} / \Avoid{} list per call type, and it powers the Alex coach.
+We repeated the adjusted analysis inside each issue and each common pair of issues. We used extra caution so that
+small groups don't produce noisy results.
+
+How to read the columns:
+\begin{itemize}[leftmargin=*]
+  \item ``\% resolved with / without'' are the plain rates in that call type, for context.
+  \item ``Odds'' is the adjusted odds ratio in January--February $\rightarrow$ March; above 1 helps, below 1 hurts.
+  \item Results use the LLM label. Behaviors marked * are not actionable (for example, facts of the account).
+        Non-actionable items to avoid, such as the required call-recording notice, are left out; the full lists
+        are in the study output files.
+\end{itemize}
+
+{\small
+\begin{longtable}{l l l r r}
+\toprule
+& \textbf{Behavior} & \textbf{Finding} & \textbf{\% resolved with / without} & \textbf{Odds (Jan--Feb $\rightarrow$ Mar)} \\
+\midrule
+\endfirsthead
+\toprule
+& \textbf{Behavior} & \textbf{Finding} & \textbf{\% resolved with / without} & \textbf{Odds (Jan--Feb $\rightarrow$ Mar)} \\
+\midrule
+\endhead
+\issuerow{Account Inquiry (2,354 calls, 34\% resolved)}
+\Do    & Provide routing and account number details & \Strong & 45 / 26 & 2.1 $\rightarrow$ 3.8 \\
+\Avoid & Mention mortgage assistance                & \Strong & 20 / 43 & 0.45 $\rightarrow$ 0.45 \\
+\Avoid & Send the document                          & \Strong & 22 / 39 & 0.53 $\rightarrow$ 0.50 \\
+\Avoid & Request additional paperwork               & \Strong & 22 / 45 & 0.61 $\rightarrow$ 0.34 \\
+\issuerow{Payoff Request (1,762 calls, 31\% resolved)}
+\Do    & Ask how to assist                          & \Strong & 33 / 24 & 2.2 $\rightarrow$ 1.9 \\
+\Do    & Provide routing and account number details & \Strong & 38 / 27 & 1.7 $\rightarrow$ 2.2 \\
+\Do    & Verify account access                      & \Likely & 34 / 26 & 1.6 $\rightarrow$ 1.3 \\
+\Do    & Mention late fees                          & \Likely & 40 / 29 & 1.6 $\rightarrow$ 1.2 \\
+\Avoid & Request additional paperwork               & \Strong & 22 / 38 & 0.55 $\rightarrow$ 0.52 \\
+\Avoid & Encourage customer action                  & \Likely & 26 / 36 & 0.51 $\rightarrow$ 0.87 \\
+\Avoid & Mention mortgage assistance                & \Likely & 23 / 37 & 0.59 $\rightarrow$ 0.80 \\
+\issuerow{Missed or Automatic Payments (1,644 calls, 32\% resolved)}
+\Do    & Provide routing and account number details & \Strong & 43 / 25 & 1.8 $\rightarrow$ 2.8 \\
+\Do    & Ask for name details                       & \Likely & 32 / 30 & 1.7 $\rightarrow$ 1.3 \\
+\Do    & Confirm scheduling date                    & \Likely & 36 / 28 & 1.4 $\rightarrow$ 1.4 \\
+\Do    & Discuss payment options*                   & \Likely & 36 / 31 & 3.2 $\rightarrow$ 1.4 \\
+\Do    & Mention bank account details*              & \Likely & 36 / 26 & 1.6 $\rightarrow$ 1.7 \\
+\Avoid & Send the document                          & \Likely & 21 / 36 & 0.50 $\rightarrow$ 0.87 \\
+\issuerow{Mortgage Assistance Application Status (1,544 calls, 10\% resolved)}
+\Avoid & Request additional paperwork               & \Strong & 6 / 19  & 0.51 $\rightarrow$ 0.15 \\
+\Avoid & Send the document                          & \Likely & 6 / 15  & 0.35 $\rightarrow$ 0.71 \\
+\Avoid & Mention mortgage assistance                & \Likely & 6 / 15  & 0.53 $\rightarrow$ 0.57 \\
+       & \multicolumn{4}{l}{\emph{No behavior reliably helps; the problem is the process (documents, review timelines).}} \\
+\issuerow{Tax Form Request (1,498 calls, 38\% resolved)}
+\Do    & Provide routing and account number details & \Strong & 46 / 34 & 1.8 $\rightarrow$ 1.9 \\
+\Do    & Confirm details with customer              & \Strong & 38 / 38 & 1.5 $\rightarrow$ 2.3 \\
+\Do    & Ask for name details                       & \Likely & 40 / 34 & 1.7 $\rightarrow$ 1.2 \\
+\Avoid & Request additional paperwork               & \Strong & 22 / 48 & 0.46 $\rightarrow$ 0.43 \\
+\Avoid & Confirm scheduling date                    & \Likely & 22 / 45 & 0.52 $\rightarrow$ 0.77 \\
+\issuerow{Payment Confirmation (1,421 calls, 37\% resolved)}
+\Do    & Provide routing and account number details & \Strong & 40 / 35 & 1.7 $\rightarrow$ 1.9 \\
+\Do    & Mention payment due date                   & \Likely & 40 / 33 & 1.6 $\rightarrow$ 1.3 \\
+\Do    & Direct to website or app                   & \Likely & 37 / 36 & 1.6 $\rightarrow$ 1.1 \\
+\Avoid & Mention mortgage assistance                & \Likely & 25 / 42 & 0.53 $\rightarrow$ 0.80 \\
+\Avoid & Troubleshoot system display issues         & \Likely & 29 / 42 & 0.70 $\rightarrow$ 1.00 \\
+\issuerow{Homeowner Insurance Issues (1,276 calls, 23\% resolved)}
+\Do    & Pause to process information*              & \Likely & 24 / 20 & 1.9 $\rightarrow$ 1.5 \\
+\Do    & Mention bank account details*              & \Likely & 26 / 22 & 1.7 $\rightarrow$ 1.2 \\
+\Avoid & Send the document                          & \Strong & 15 / 26 & 0.35 $\rightarrow$ 0.51 \\
+\Avoid & Request additional paperwork               & \Strong & 14 / 30 & 0.44 $\rightarrow$ 0.29 \\
+\Avoid & Mention mortgage assistance                & \Likely & 16 / 26 & 0.47 $\rightarrow$ 0.76 \\
+\Avoid & Confirm scheduling date                    & \Likely & 18 / 25 & 0.55 $\rightarrow$ 0.93 \\
+\issuerow{Monthly Mortgage Payment Questions (1,032 calls, 36\% resolved)}
+\Do    & Provide routing and account number details & \Strong & 50 / 28 & 2.1 $\rightarrow$ 2.9 \\
+\Avoid & Request additional paperwork               & \Strong & 23 / 44 & 0.49 $\rightarrow$ 0.36 \\
+\issuerow{Late Payment Fees (700 calls, 39\% resolved)}
+\Do    & Provide routing and account number details & \Strong & 55 / 27 & 3.2 $\rightarrow$ 4.4 \\
+\Do    & Send documents to address                  & \Strong & 42 / 36 & 1.6 $\rightarrow$ 2.2 \\
+\Do    & Discuss payment plan                       & \Likely & 41 / 36 & 1.9 $\rightarrow$ 1.1 \\
+\Do    & Verify account access                      & \Likely & 45 / 30 & 1.7 $\rightarrow$ 1.1 \\
+\Avoid & Send the document                          & \Strong & 21 / 44 & 0.42 $\rightarrow$ 0.22 \\
+\Avoid & Apologize and offer to speak               & \Likely & 37 / 44 & 0.52 $\rightarrow$ 0.57 \\
+\issuerow{Make Payment (624 calls, 58\% resolved)}
+\Do    & Mention bank account details*              & \Strong & 62 / 46 & 1.9 $\rightarrow$ 3.8 \\
+\Do    & Discuss payment options*                   & \Strong & 70 / 57 & 3.2 $\rightarrow$ 2.3 \\
+\Do    & Provide routing and account number details & \Likely & 63 / 49 & 3.6 $\rightarrow$ 1.7 \\
+\Avoid & Request additional paperwork               & \Strong & 38 / 69 & 0.50 $\rightarrow$ 0.47 \\
+\issuerow{Select Portfolio Servicing Transfer (493 calls, 36\% resolved)}
+\Do    & Mention late fees                          & \Likely & 50 / 33 & 2.4 $\rightarrow$ 1.2 \\
+\Avoid & Send the document                          & \Likely & 35 / 37 & 0.53 $\rightarrow$ 0.95 \\
+\issuerow{Schedule Payment (348 calls, 55\% resolved)}
+\Do    & Mention bank account details*              & \Likely & 62 / 37 & 2.7 $\rightarrow$ 1.3 \\
+\Avoid & Request additional paperwork               & \Likely & 43 / 59 & 0.36 $\rightarrow$ 0.71 \\
+\midrule
+\multicolumn{5}{l}{\emph{Common two-issue calls}}\\
+\issuerow{Account Inquiry + Missed or Automatic Payments (340 calls, 30\% resolved)}
+\Do    & Provide routing and account number details & \Strong & 44 / 21 & 2.2 $\rightarrow$ 3.6 \\
+\Avoid & Send the document                          & \Strong & 20 / 35 & 0.54 $\rightarrow$ 0.55 \\
+\Avoid & Mention mortgage assistance                & \Strong & 23 / 36 & 0.56 $\rightarrow$ 0.30 \\
+\issuerow{Account Inquiry + Mortgage Assistance Status (278 calls, 12\% resolved)}
+\Avoid & Request additional paperwork               & \Strong & 6 / 25  & 0.50 $\rightarrow$ 0.14 \\
+\Avoid & Mention mortgage assistance                & \Strong & 5 / 22  & 0.40 $\rightarrow$ 0.25 \\
+\Avoid & Confirm scheduling date                    & \Strong & 4 / 17  & 0.46 $\rightarrow$ 0.46 \\
+\issuerow{Account Inquiry + Tax Form Request (255 calls, 62\% resolved)}
+\Do    & Provide routing and account number details & \Strong & 70 / 53 & 2.2 $\rightarrow$ 2.4 \\
+\Avoid & Request additional paperwork               & \Strong & 47 / 68 & 0.45 $\rightarrow$ 0.38 \\
+\issuerow{Account Inquiry + Payoff Request (205 calls, 31\% resolved)}
+\Do    & Provide routing and account number details & \Strong & 29 / 33 & 2.0 $\rightarrow$ 2.7 \\
+\Avoid & Mention mortgage assistance                & \Strong & 23 / 38 & 0.44 $\rightarrow$ 0.34 \\
+\Avoid & Request additional paperwork               & \Strong & 24 / 38 & 0.54 $\rightarrow$ 0.47 \\
+\issuerow{Payoff Request + Mortgage Assistance Status (203 calls, 9\% resolved)}
+\Do    & Verify account access                      & \Strong & 14 / 4  & 2.0 $\rightarrow$ 1.9 \\
+\Avoid & Confirm scheduling date                    & \Strong & 7 / 10  & 0.34 $\rightarrow$ 0.47 \\
+\issuerow{Monthly Payment Questions + Homeowner Insurance (129 calls, 18\% resolved)}
+\Avoid & Request additional paperwork               & \Strong & 6 / 30  & 0.35 $\rightarrow$ 0.27 \\
+\bottomrule
+\end{longtable}
+}
+
+\textbf{Observations.}
+\begin{itemize}[leftmargin=*]
+  \item In one call type (Account Inquiry + Payoff), the \emph{plain} rate for routing details is slightly lower
+        (29\% vs 33\%), but the \emph{adjusted} effect is clearly positive. Those calls tend to be harder in other
+        ways, and the adjustment accounts for that. This is exactly why we don't rely on plain comparisons.
+  \item The SPS-summary label gives a consistent per-call-type picture. ``Offer assistance'' is recommended for
+        Account Inquiry, Payoff, and Payment Confirmation calls. ``Say unable to assist'' and ``don't have
+        information'' are flagged to avoid in 9 of the 12 call types.
+\end{itemize}
+
+%==========================================================================
+\section{Step 5: Would following the recommendations actually help?}
+%==========================================================================
+
+Our goal is for the voice agent (Alex) and human agents to say the right thing so more calls get resolved.
+So we asked directly: \emph{if the agent had done the recommended behavior on each March call, how much higher would
+resolution be?} We estimated this with \emph{off-policy evaluation}, which scores a recommendation strategy on past
+calls without running a live test. Recommendations were built on January--February only and scored on March only.
+
+\begin{center}
+\begin{tabular}{l r r}
+\toprule
+\textbf{Recommendation strategy} & \textbf{LLM label} & \textbf{SPS-summary label} \\
+\midrule
+\textbf{Our coach: best behavior for the call's issue mix} & \textbf{+9.7\pp{}} [6.5, 13.2] & \textbf{+6.9\pp{}} [3.8, 10.8] \\
+One best behavior for every call                           & +10.4\pp{} [6.7, 13.9] & +6.4\pp{} [3.4, 9.7] \\
+A separate model per call (``uplift'' model)               & +5.7\pp{} [1.2, 9.6]   & $-1.4$\pp{} (no gain) \\
+Random behavior (baseline)                                  & $-1.7$\pp{}            & $-1.4$\pp{} \\
+\bottomrule
+\end{tabular}
+
+\footnotesize{Brackets: 95\% range, accounting for differences between agents.}
+\end{center}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{The coach's recommendations are worth about +7 to +10 points of resolution.} Random advice is worth
+        nothing. Agents had \emph{not} already done the recommended behavior on 47--60\% of calls, so there is
+        real room to improve.
+  \item \textbf{Simple beats complex here.} A model that tailors advice to each individual call did worse. With about
+        6,000 training calls, effects estimated per call are too noisy, so it learns the noise.
+\end{itemize}
+
+\textbf{Sanity check (placebo test).} We randomly shuffled behaviors between calls of the same agent, which destroys
+any real effect, and reran the analysis. The method found effects close to zero (average size 0.6--0.9 points),
+and \emph{none} of the 12 tests came out significant. So the method is not inventing effects.
+
+%==========================================================================
+\section{Accuracy: all the modelling approaches we tried}
+%==========================================================================
+
+Every approach was trained or tuned on January--February and scored on March. All AI models ran on the SPS GPU server.
+
+\subsection{Detecting the call's issues from the customer's words}
+Score: \emph{macro-F1} (0 to 1; the average, across the 12 issues, of how well each issue is caught).
+\begin{center}
+\begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}X r}
+\toprule
+\textbf{Family} & \textbf{Approach} & \textbf{Macro-F1} \\
+\midrule
+Hybrid & \textbf{Classic ML scores + LLM answer probabilities, combined (stacked)} & \textbf{0.452} \\
+Hybrid & Classic ML proposes top 3 issues, LLM (Qwen3-32B) picks among them & 0.440 \\
+Semantic ML & Compressed word meaning (LSA) + logistic regression & 0.417 \\
+Supervised ML & Character + word models combined (no LLM) & 0.416 \\
+Supervised ML & Character + word TF-IDF, logistic regression & 0.412 \\
+Supervised ML & Word TF-IDF, ridge / character SVM / logistic regression & 0.40 \\
+Semantic ML & MiniLM sentence embeddings + logistic regression & 0.375 \\
+Typed LLM & LLM alone, one-step issue choice & 0.342 \\
+Supervised ML & Complement Naive Bayes & 0.320 \\
+Distilled & Small fast model trained only on the LLM's answers & 0.291 \\
+Legacy & Original keyword rules from the prototype & 0.085 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Predicting whether a call is resolved}
+Score: \emph{AUC} (0.5 = coin flip, 1.0 = perfect). Text models see only the first 75\% of agent turns;
+the LLM judges read the whole call.
+\begin{center}
+\begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}X r r}
+\toprule
+\textbf{Family} & \textbf{Approach} & \textbf{LLM label} & \textbf{SPS label} \\
+\midrule
+Supervised ML & Word TF-IDF + call details, logistic regression & \textbf{0.851} & \textbf{0.823} \\
+Semantic ML & LSA + logistic regression & 0.849 & 0.822 \\
+Hybrid & Discovered behaviors + word TF-IDF & 0.849 & -- \\
+Supervised ML & Character + word TF-IDF; ridge; SVM & 0.84--0.85 & 0.82 \\
+Semantic ML & MiniLM embeddings + logistic regression & 0.833 & 0.806 \\
+Typed LLM & Qwen3-32B one-step yes/no, probability scored & -- & \textbf{0.824} \\
+Hybrid & Qwen3-32B free-text judgment & -- & 0.785 \\
+Discovered behaviors & 30 behavior types only & 0.774 & -- \\
+Rules & Hand-written 18-behavior lexicon & -- & 0.756 \\
+Baseline & Issue mix + call details only & 0.725 & -- \\
+Baseline & Agent identity only & 0.716 & -- \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{New techniques we tried this round}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Causal ML} (Double Machine Learning, DR-learner uplift, off-policy evaluation, placebo test).
+        It confirmed the main behavior findings and produced the ``would it help?'' estimate in Section 6.
+  \item \textbf{Typed one-step decisions} (the ``decision model'' idea from Nimble / Jev System One). Instead of
+        letting the LLM write an answer, we force it to pick one letter from a fixed list and read its confidence
+        in every option. Results:
+        \begin{itemize}
+          \item Resolution: this raised the LLM judge from 0.785 to 0.824 AUC.
+          \item Issue detection: alone it was weak (0.342), but its confidences improved the classic models from
+                0.416 to 0.452, our best.
+        \end{itemize}
+  \item \textbf{Distillation} (training a small fast model on the LLM's answers). It did not work yet (0.291),
+        because it copies the LLM's mistakes.
+  \item \textbf{Not yet possible:}
+        \begin{itemize}
+          \item The Nimble models themselves are not in the SPS internal model repository.
+          \item The Jev website is blocked by the SPS network proxy.
+          \item The full-size Gemma model needs approval access and more GPU disk space. A smaller Gemma (12B) fits
+                and is the next comparison.
+        \end{itemize}
+\end{itemize}
+
+%==========================================================================
+\section{What we built}
+%==========================================================================
+\begin{itemize}[leftmargin=*]
+  \item \textbf{A data pipeline:} loads SPS TranscriptionLog calls, finds issues and behaviors, labels outcomes,
+        and runs the full study with one command per step.
+  \item \textbf{The Alex Turn Coach} (web page + API). On every customer turn it:
+        \begin{itemize}
+          \item detects the issues raised so far,
+          \item looks up the matching call type,
+          \item shows the behaviors that help (\Do{}), skipping ones the agent has already done,
+          \item shows the behaviors to \Avoid{}.
+        \end{itemize}
+  \item \textbf{Reports} with every number in this document, regenerated from the data.
+\end{itemize}
+
+%==========================================================================
+\section{Limitations and next steps}
+\label{sec:next}
+%==========================================================================
+
+\textbf{Limitations}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Observational data.} We adjusted carefully, but only a live test proves cause and effect.
+  \item \textbf{``Resolved'' is estimated.} Neither label is a confirmed ground truth. They agree about 80\% of the time.
+  \item \textbf{Moderate issue detection} (0.45 macro-F1). Wrong issue detection means the coach can show the
+        wrong call type's advice.
+  \item \textbf{Three months of data.} Seasonal topics (for example, tax forms) may shift over the year.
+\end{itemize}
+
+\textbf{Proposed next steps}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Pilot / A/B test} the coach's recommendations with a group of agents (or Alex) and measure the
+        resolution change directly.
+  \item \textbf{Fix the hardest call type} (mortgage assistance status). Work with operations on one complete document
+        checklist and clear review timelines; our data shows no agent behavior fixes it alone.
+  \item \textbf{Put the best issue detector (0.452) into the coach,} so advice matches the call more often.
+  \item \textbf{Re-run the causal study using the improved LLM resolution judge (0.824 AUC) as the outcome.}
+  \item \textbf{Compare Gemma-3-12B} against Qwen3-32B on the same tasks.
+  \item \textbf{A small set of human-checked labels} (for example, 300 calls) would let us measure accuracy against
+        a true answer instead of estimated labels.
+\end{enumerate}
+
+%==========================================================================
+\appendix
+\section{Glossary}
+%==========================================================================
+\begin{description}[leftmargin=!, labelwidth=3.4cm, font=\bfseries]
+  \item[Percentage points] Difference between two percentages. From 30\% to 38\% is +8 points.
+  \item[Odds ratio] How much a behavior multiplies the odds of resolution. 2.0 doubles them; 0.5 halves them.
+  \item[Confidence interval] The range the true value very likely falls in (95\%). If it doesn't include zero
+        (or 1 for odds), the effect is unlikely to be chance.
+  \item[Discovery / replication] Find on January--February, then confirm on March.
+  \item[AUC] Chance the model scores a random resolved call above a random unresolved one. 0.5 is a coin flip.
+  \item[Macro-F1] Accuracy-like score averaged equally across all 12 issues, so rare issues count as much as common ones.
+  \item[TF-IDF] Represents text by its words, weighting words that are distinctive.
+  \item[LSA / MiniLM] Ways to represent the \emph{meaning} of text as numbers, so similar sentences end up close together.
+  \item[NMF / LDA / k-means] Methods that group text into topics or clusters automatically.
+  \item[Double Machine Learning] A causal method. Machine learning removes the influence of everything else, then
+        the behavior's own effect is measured on what remains.
+  \item[Off-policy evaluation] Estimating how a recommendation strategy would have performed, using past calls.
+  \item[Placebo test] Rerun the method on shuffled data where no real effect exists. It should find nothing.
+  \item[Typed decision] Asking the LLM to answer with exactly one option from a fixed list, and using its confidence
+        in each option.
+\end{description}
+
+\end{document}

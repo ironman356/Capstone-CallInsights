@@ -1,0 +1,15 @@
+% CallInsights -- CS 4500 Fall 2026 poster, 24 in x 36 in portrait.
+% Places the finished poster (CallInsights.pdf, vector, fonts embedded) on one full-bleed page.
+% Compile with pdflatex (Overleaf works): upload this file and CallInsights.pdf to the same folder.
+% To use the 300 dpi PNG instead, change the file name to CallInsights_300dpi.png.
+\documentclass{article}
+\usepackage[paperwidth=24in, paperheight=36in, margin=0in]{geometry}
+\usepackage{graphicx}
+\usepackage{eso-pic}
+\pagestyle{empty}
+
+\begin{document}
+\AddToShipoutPictureBG*{%
+  \AtPageLowerLeft{\includegraphics[width=\paperwidth, height=\paperheight]{CallInsights.pdf}}}
+\null
+\end{document}

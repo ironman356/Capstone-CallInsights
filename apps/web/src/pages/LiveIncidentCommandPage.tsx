@@ -79,6 +79,7 @@ export default function LiveIncidentCommandPage({
   const [isNarratingHologram, setIsNarratingHologram] = useState(false);
   const [handoffStatus, setHandoffStatus] = useState<"agent" | "transferred">("agent");
   const [showCommandTools, setShowCommandTools] = useState(false);
+  const [arWorkspaceTab, setArWorkspaceTab] = useState<"alex" | "constellation">("alex");
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const narrationTimersRef = useRef<number[]>([]);
@@ -539,12 +540,49 @@ export default function LiveIncidentCommandPage({
       <article className="panel-card incident-ar-panel">
         <div className="panel-heading">
           <div>
-            <p className="section-kicker">AR Field Mode</p>
-            <h3>Tablet-friendly issue constellation and call journey replay</h3>
+            <p className="section-kicker">AR workspace</p>
+            <h3>Alex voice-agent handoff and issue exploration</h3>
           </div>
           <Radar size={18} />
         </div>
-        {isHandheldArReady ? (
+        <div className="incident-ar-tabs" role="tablist" aria-label="AR workspace views">
+          <button type="button" role="tab" aria-selected={arWorkspaceTab === "alex"} className={arWorkspaceTab === "alex" ? "active" : ""} onClick={() => setArWorkspaceTab("alex")}>Alex Agent AR</button>
+          <button type="button" role="tab" aria-selected={arWorkspaceTab === "constellation"} className={arWorkspaceTab === "constellation" ? "active" : ""} onClick={() => setArWorkspaceTab("constellation")}>Issue constellation</button>
+        </div>
+        {arWorkspaceTab === "alex" ? (
+          <div className="alex-command-ar" role="tabpanel" aria-label="Alex voice-agent AR handoff">
+            <div className="alex-command-ar-toolbar">
+              <button type="button" className="ghost-button small" onClick={handleToggleCamera}>
+                <Camera size={14} /> {cameraEnabled ? "Disable camera" : "Enable camera"}
+              </button>
+              <button type="button" className="ghost-button small" onClick={() => setDecisionHologramOpen((current) => !current)}>
+                <Sparkles size={14} /> {decisionHologramOpen ? "Hide handoff card" : "Show handoff card"}
+              </button>
+            </div>
+            {cameraError ? <div className="flash-banner error">{cameraError}</div> : null}
+            <div className="alex-command-ar-layout">
+              <div className="alex-command-ar-scene">
+                {cameraEnabled ? <video ref={videoRef} className="incident-ar-video" muted playsInline /> : null}
+                <div className="alex-command-ar-grid" />
+                <div className="alex-command-orbit orbit-listening"><span>Listening</span><i>◖◗</i></div>
+                <div className="alex-command-orbit orbit-grounded"><span>Grounded</span><i>▤</i></div>
+                <div className="alex-command-orbit orbit-check"><span>Check</span><i>✓</i></div>
+                <button type="button" className="alex-command-orbit orbit-handoff" onClick={() => setHologramMomentIndex(handoffMoments.length - 1)}><span>Handoff</span><i>↗</i></button>
+                <div className="alex-command-core"><span>Alex</span><strong>AI voice agent</strong><div className="alex-command-wave">{[18, 42, 72, 38, 64, 28, 80, 48, 25].map((height, index) => <i key={index} style={{ height: `${height}%` }} />)}</div></div>
+                <p className="alex-command-ar-label">This AR scene is the same operational model proposed for the future prism: listen, ground in evidence, check the guardrail, then hand off.</p>
+              </div>
+              <aside className="alex-command-narration">
+                <div className="decision-hologram-head"><span className="incident-brief-label">Narrated handoff</span><span className={`decision-readiness ${activeHandoffMoment.tone}`}>{activeHandoffMoment.state}</span></div>
+                <strong>{activeHandoffMoment.title}</strong>
+                <p>{activeHandoffMoment.narration}</p>
+                <div className="decision-hologram-metrics"><div><span>Grounded in</span><strong>{arJourneyCall?.call_id ?? "Evidence packet"}</strong></div><div><span>Live intent</span><strong>{selectedArIssue ? titleCase(selectedArIssue.issue) : "Unavailable"}</strong></div></div>
+                <p className="decision-hologram-guardrail"><strong>Supervisor cue:</strong> {activeHandoffMoment.operatorCue}</p>
+                <div className="decision-hologram-actions"><button type="button" className="ghost-button small" onClick={isNarratingHologram ? stopNarratedHandoff : runNarratedHandoff}><Volume2 size={14} />{isNarratingHologram ? "Stop narration" : "Run narrated handoff"}</button>{activeHandoffMoment.tone === "handoff" ? <button type="button" className="primary-button small" onClick={completeHandoff}>{handoffStatus === "transferred" ? "Handoff complete" : "Hand off to human"}</button> : null}</div>
+                <div className="hologram-progress" aria-label={`Handoff step ${hologramMomentIndex + 1} of ${handoffMoments.length}`}>{handoffMoments.map((moment, index) => <button key={moment.state} type="button" className={index === hologramMomentIndex ? "active" : ""} onClick={() => { stopNarratedHandoff(); setHologramMomentIndex(index); }} aria-label={`Show ${moment.state}`} />)}</div>
+              </aside>
+            </div>
+          </div>
+        ) : isHandheldArReady ? (
           <>
             <div className="incident-ar-toolbar">
               <button type="button" className="primary-button" onClick={() => setArMode((current) => !current)}>
@@ -605,15 +643,18 @@ export default function LiveIncidentCommandPage({
                         </motion.button>
                       );
                     })}
+                  </div>
+
+                  <div className="incident-ar-sidepanel">
                     <AnimatePresence initial={false}>
                       {decisionHologramOpen && selectedArIssue ? (
                         <motion.section
-                          className="decision-hologram"
-                          initial={{ opacity: 0, scale: 0.96, y: 10 }}
-                          animate={{ opacity: 1, scale: 1, y: 0 }}
-                          exit={{ opacity: 0, scale: 0.96, y: 10 }}
+                          className="decision-hologram decision-hologram-side"
+                          initial={{ opacity: 0, x: 12 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={{ opacity: 0, x: 12 }}
                           transition={{ duration: 0.18 }}
-                          aria-label="Live voice-agent handoff hologram"
+                          aria-label="Live voice-agent handoff narration"
                         >
                           <div className="decision-hologram-head">
                             <span className="incident-brief-label">Live agent handoff</span>
@@ -639,9 +680,6 @@ export default function LiveIncidentCommandPage({
                         </motion.section>
                       ) : null}
                     </AnimatePresence>
-                  </div>
-
-                  <div className="incident-ar-sidepanel">
                     <div className={`live-call-console ${handoffStatus === "transferred" ? "transferred" : ""}`}>
                       <div className="live-call-console-head">
                         <div><span className="incident-brief-label">Call Insights</span><strong>Live call</strong></div>

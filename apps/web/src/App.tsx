@@ -6,6 +6,11 @@ import { api } from "./api";
 import { pageFromPath, pathFromPage, type PageKey } from "./navigation";
 import AdminAiGovernancePage from "./pages/AdminAiGovernancePage";
 import AskCiPage from "./pages/AskCiPage";
+import AlexVoiceAgentPage from "./pages/AlexVoiceAgentPage";
+import AlexTurnCoachPage from "./pages/AlexTurnCoachPage";
+import CallSimulatorPage from "./pages/CallSimulatorPage";
+import KnowledgeGraphPage from "./pages/KnowledgeGraphPage";
+import AlertsPanel from "./components/AlertsPanel";
 import FieldModePage from "./pages/FieldModePage";
 import LiveIncidentCommandPage from "./pages/LiveIncidentCommandPage";
 import ModelApproachesPage from "./pages/ModelApproachesPage";
@@ -182,6 +187,22 @@ const PAGE_META: Record<PageKey, { title: string; description: string }> = {
     title: "Live Incident Command",
     description: "Leadership-ready incident room with executive brief, change detection, evidence routing, guided answers, and AR field mode.",
   },
+  "alex-agent": {
+    title: "Alex Voice Agent",
+    description: "A focused workspace for the live voice-agent call, evidence-linked decision state, human handoff, and tablet AR preview.",
+  },
+  "alex-coach": {
+    title: "Alex Turn Coach",
+    description: "Every customer turn: detected issue mix, the agent behaviors linked to resolution on real SPS calls, and a suggested next line.",
+  },
+  "knowledge-graph": {
+    title: "Knowledge Graph",
+    description: "Issue and behavior relationships across all calls, with team comments and tags on any node.",
+  },
+  simulator: {
+    title: "Call Simulator",
+    description: "Speak or type a customer turn, try an agent reply, and see the predicted outcome, behaviors, sentiment and risk.",
+  },
   field: {
     title: "Field Mode",
     description: "Phone-first issue field with camera-gated AR controls.",
@@ -214,6 +235,10 @@ const NAV_ITEMS: Array<[PageKey, string]> = [
   ["model-approaches", "Model Approaches"],
   ["ask-ci", "Ask CI"],
   ["live-command", "Live Command"],
+  ["alex-agent", "Alex Voice Agent"],
+  ["alex-coach", "Alex Turn Coach"],
+  ["simulator", "Call Simulator"],
+  ["knowledge-graph", "Knowledge Graph"],
   ["governance", "Governance"],
   ["reports", "Reports"],
 ];
@@ -1208,6 +1233,7 @@ function App() {
         ) : null}
         {page === "learning" ? (
           <section className="grid-page learning-page">
+            <AlertsPanel onOpenCall={openCall} />
             <div className="panel-card span-two">
               <div className="panel-heading">
                 <div>
@@ -1288,6 +1314,11 @@ function App() {
             onOpenCall={openCall}
           />
         ) : null}
+
+        {page === "alex-agent" ? <AlexVoiceAgentPage workspace={workspace} onOpenCall={openCall} /> : null}
+        {page === "alex-coach" ? <AlexTurnCoachPage /> : null}
+        {page === "simulator" ? <CallSimulatorPage /> : null}
+        {page === "knowledge-graph" ? <KnowledgeGraphPage onOpenCall={openCall} /> : null}
 
         {page === "solutions" ? (
           <SolutionStoryPage

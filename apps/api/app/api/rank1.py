@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, StrictBool
 
+from app.core.config import settings
 from app.schemas.rank1 import (
     AskCiChatRequest,
     AskCiChatResponse,
@@ -24,6 +27,13 @@ from app.services.rank1.phrases import common_phrases
 
 router = APIRouter(prefix="/rank1", tags=["rank1"])
 service = Rank1PipelineService()
+
+
+def _display_path(path: Path) -> str:
+    try:
+        return path.relative_to(settings.REPO_ROOT).as_posix()
+    except ValueError:
+        return str(path)
 
 
 @router.get("/dashboard", response_model=DashboardResponse)
@@ -88,13 +98,11 @@ def run_pipeline() -> PipelineRunResponse:
         call_count=len(bundle["calls"]),
         segment_count=sum(len(call["segments"]) for call in bundle["call_details"].values()),
         output_files={
-            "calls": "data/processed/calls.jsonl",
-            "segments": "data/processed/segments.jsonl",
-            "issues": "data/processed/issues.jsonl",
-            "behaviors": "data/processed/behaviors.jsonl",
-            "sentiment": "data/processed/sentiment.jsonl",
-            "outcomes": "data/processed/outcomes.jsonl",
-            "triple_engine": "data/outputs/triple_engine_summary.json",
+            **{
+                name: _display_path(service.processed_dir / f"{name}.jsonl")
+                for name in ("calls", "segments", "issues", "behaviors", "sentiment", "outcomes")
+            },
+            "triple_engine": _display_path(service.outputs_dir / "triple_engine_summary.json"),
         },
     )
 
@@ -221,6 +229,30 @@ def knowledge_graph() -> dict:
     return build_knowledge_graph(service.load_or_run())
 
 
+class AnnotationRequest(BaseModel):
+    node_id: str = Field(min_length=1, max_length=200)
+    text: str = Field(min_length=1, max_length=2000)
+    author: str = Field(min_length=1, max_length=80)
+
+
+@router.get("/annotations")
+def get_annotations(node_id: str | None = None) -> dict:
+    """Team comments and tags attached to knowledge-graph nodes (calls, issues, behaviors)."""
+    from app.services.rank1.knowledge_graph import list_annotations
+    return {"annotations": list_annotations(service.outputs_dir / "annotations.json", node_id)}
+
+
+@router.post("/annotations")
+def create_annotation(payload: AnnotationRequest) -> dict:
+    from app.services.rank1.knowledge_graph import add_annotation, build_knowledge_graph
+    node_ids = {node["id"] for node in build_knowledge_graph(service.load_or_run())["nodes"]}
+    if payload.node_id not in node_ids:
+        raise HTTPException(404, "Graph node not found")
+    if not payload.text.strip() or not payload.author.strip():
+        raise HTTPException(422, "Text and author are required")
+    return add_annotation(service.outputs_dir / "annotations.json", payload.node_id, payload.text, payload.author)
+
+
 @router.get("/calls/{call_id}/transparency")
 def call_transparency(call_id: str) -> dict:
     from app.services.rank1.rank3 import transparency_report
@@ -314,3 +346,83 @@ def download_report_pdf() -> Response:
 @router.get("/governance", response_model=GovernanceResponse)
 def get_governance() -> GovernanceResponse:
     return GovernanceResponse(**service.build_governance_summary(service.load_or_run()))
+
+
+SPS_STUDY_DIR = settings.REPO_ROOT / "data_sps" / "study"
+
+
+@router.get("/sps-study")
+def get_sps_study() -> dict:
+    """Real-data resolution study (scripts/run_sps_study.py). Served only from the local data_sps/ folder."""
+    import json
+
+    report_path = SPS_STUDY_DIR / "study_report.json"
+    if not report_path.exists():
+        return {"available": False, "hint": "Run scripts/run_sps_study.py label + analyze on the SPS export."}
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    playbook_path = SPS_STUDY_DIR / "voice_agent_playbook.json"
+    playbook = json.loads(playbook_path.read_text(encoding="utf-8")) if playbook_path.exists() else {"issues": []}
+    return {
+        "available": True,
+        "generated_at": report.get("generated_at"),
+        "target": report.get("target"),
+        "split": report.get("split"),
+        "labels": report.get("labels"),
+        "describe": report.get("describe"),
+        "behavior_verdicts": report.get("behavior_verdicts", []),
+        "model_approaches": report.get("model_approaches", {}),
+        "topic_approaches": report.get("topic_approaches", []),
+        "top_comparisons": [row for row in report.get("raw_comparisons", []) if row.get("q", 1) <= 0.05][:40],
+        "playbook": playbook,
+    }
+
+
+# ------------------------------------------------------------------------------------------- Alex turn coach
+
+class CoachTurn(BaseModel):
+    speaker: str = Field(pattern="^(Agent|Customer)$")
+    text: str = Field(max_length=4000)
+
+
+class CoachRequest(BaseModel):
+    turns: list[CoachTurn] = Field(max_length=400)
+    label: str = Field(default="llm", pattern="^(llm|observed)$")
+
+
+_COACHES: dict = {}
+
+
+def _coach(label: str):
+    """Lazy-load the coach built by `run_sps_study.py coach` (first load ~20 s: MiniLM + models)."""
+    from app.services.sps.coach import load_coach
+
+    if label not in _COACHES:
+        if not (SPS_STUDY_DIR / "models" / f"coach_{label}.joblib").exists():
+            raise HTTPException(status_code=404, detail=f"Coach not built. Run: python scripts/run_sps_study.py coach --label {label}")
+        _COACHES[label] = load_coach(SPS_STUDY_DIR, label)
+    return _COACHES[label]
+
+
+@router.get("/sps-coach/meta")
+def get_sps_coach_meta(label: str = "llm") -> dict:
+    if label not in ("llm", "observed"):
+        raise HTTPException(status_code=400, detail="label must be llm or observed")
+    coach = _coach(label)
+    cfg = coach.config
+    return {
+        "label": label,
+        "outcome": cfg["outcome"],
+        "grouping": cfg["grouping"],
+        "named_by_llm": cfg["named_by_llm"],
+        "issue_detector": cfg.get("issue_detector"),
+        "issues": list(cfg["issues"].values()),
+        "behaviors": [{k: t[k] for k in ("type_id", "name", "description", "actionable", "note", "call_coverage")} for t in cfg["types"].values()],
+        "overall": cfg["overall"],
+        "mixes": [{k: m[k] for k in ("issues", "calls", "resolved_rate")} for m in cfg["mixes"]],
+    }
+
+
+@router.post("/sps-coach/recommend")
+def post_sps_coach_recommend(payload: CoachRequest) -> dict:
+    """Run on every customer turn: issue mix so far, behaviors to use next / avoid, and a suggested line."""
+    return _coach(payload.label).recommend([t.model_dump() for t in payload.turns])

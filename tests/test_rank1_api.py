@@ -218,6 +218,42 @@ class Rank1ApiTests(unittest.TestCase):
         self.assertTrue(response.content.startswith(b"%PDF-1.4"))
         self.assertGreater(len(response.content), 200)
 
+    def test_annotations_attach_to_graph_nodes_and_persist(self) -> None:
+        graph = self.client.get("/api/rank1/knowledge-graph").json()
+        issue_node = next(node for node in graph["nodes"] if node["kind"] == "issue")
+
+        created = self.client.post(
+            "/api/rank1/annotations",
+            json={"node_id": issue_node["id"], "text": "#coaching-priority review this", "author": "QA"},
+        )
+        self.assertEqual(created.status_code, 200)
+        self.assertEqual(created.json()["node_id"], issue_node["id"])
+
+        listed = self.client.get("/api/rank1/annotations", params={"node_id": issue_node["id"]}).json()["annotations"]
+        self.assertEqual([item["text"] for item in listed], ["#coaching-priority review this"])
+        self.assertEqual(self.client.get("/api/rank1/annotations", params={"node_id": "issue:none"}).json()["annotations"], [])
+
+    def test_annotation_rejects_unknown_node_and_blank_text(self) -> None:
+        missing = self.client.post("/api/rank1/annotations", json={"node_id": "issue:does-not-exist", "text": "x", "author": "QA"})
+        self.assertEqual(missing.status_code, 404)
+        graph = self.client.get("/api/rank1/knowledge-graph").json()
+        blank = self.client.post("/api/rank1/annotations", json={"node_id": graph["nodes"][0]["id"], "text": "   ", "author": "QA"})
+        self.assertEqual(blank.status_code, 422)
+
+    def test_alerts_voice_intake_and_simulation_endpoints(self) -> None:
+        self.assertIn("alerts", self.client.get("/api/rank1/alerts").json())
+        intake = self.client.post(
+            "/api/rank1/voice-transcripts",
+            json={"transcript_text": "My payment still shows pending", "source_reference": "browser-microphone"},
+        ).json()
+        self.assertTrue(intake["redaction_applied"])
+        simulated = self.client.post(
+            "/api/rank1/simulate-call",
+            json={"customer_text": intake["transcript_text"], "agent_response": "I understand. Next step, I will review the payment today."},
+        ).json()
+        self.assertIn(simulated["simulated_outcome"], {"resolved", "unresolved", "follow-up needed", "escalated", "callback requested"})
+        self.assertIn("escalation_risk", simulated["risk"])
+
 
 if __name__ == "__main__":
     unittest.main()

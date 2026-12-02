@@ -13,7 +13,7 @@ Use this checklist to run CallInsights locally on Windows.
 Open a PowerShell terminal:
 
 ```powershell
-cd C:\Users\Prachi\OneDrive\Documents\callinsight\apps\api
+cd apps\api
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -31,7 +31,7 @@ Expected result:
 Open a second PowerShell terminal:
 
 ```powershell
-cd C:\Users\Prachi\OneDrive\Documents\callinsight\apps\web
+cd apps\web
 npm install
 npm run dev
 ```
@@ -99,7 +99,7 @@ Check:
 Frontend TypeScript check:
 
 ```powershell
-cd C:\Users\Prachi\OneDrive\Documents\callinsight\apps\web
+cd apps\web
 npx tsc -b
 ```
 

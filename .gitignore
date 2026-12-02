@@ -19,3 +19,12 @@ tmp/
 # IDEs
 .idea/
 .vscode/
+
+# SPS customer data and private local configuration must stay outside Git.
+data_sps/
+.env.*
+!.env.example
+*.local
+*.pfx
+*.cer
+.venv/
