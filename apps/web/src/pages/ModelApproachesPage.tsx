@@ -1,10 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { BrainCircuit, CheckCircle2, Database, FlaskConical, GitCompareArrows, HelpCircle, Target } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Text, Tooltip, XAxis, YAxis } from "recharts";
-import { api } from "../api";
+import { api, isPublicDemo } from "../api";
 import SpsStudyPanel from "./SpsStudyPanel";
 import HybridBenchmark from "../components/HybridBenchmark";
-import { isPublicDemo } from "../api";
 
 /* Real-data model comparison (scripts/run_sps_study.py approaches): every method trained on Jan-Feb SPS calls
    and scored on the same held-out March calls. */
@@ -19,6 +18,7 @@ const NAMES: Record<string, string> = {
 };
 const label = (id: string) => NAMES[id] ?? id.replace(/_/g, " ");
 const pct = (v: number | undefined) => (v === undefined ? "–" : `${(v * 100).toFixed(1)}%`);
+const runtime = (seconds: number | null) => seconds == null ? "–" : `${seconds.toFixed(1)}s`;
 
 const HELP: Record<string, string> = {
   "Macro-F1": "Balances missed and wrong predictions for each issue, then averages so every issue counts equally.",
@@ -116,7 +116,7 @@ export default function ModelApproachesPage() {
                   <td><span className="model-family-pill">{t.family}</span></td>
                   <td className="model-score-cell">{pct(t.macro_f1)}</td>
                   <td>{pct(t.accuracy)}</td>
-                  <td>{t.seconds.toFixed(1)}s</td>
+                  <td>{runtime(t.seconds)}</td>
                 </tr>
               ))}
             </tbody>
@@ -139,7 +139,7 @@ export default function ModelApproachesPage() {
                     <td>{r.pr_auc.toFixed(3)}</td>
                     <td>{pct(r.balanced_accuracy)}</td>
                     <td>{r.brier.toFixed(3)}</td>
-                    <td>{r.seconds.toFixed(1)}s</td>
+                    <td>{runtime(r.seconds)}</td>
                   </tr>
                 ))}
               </tbody>

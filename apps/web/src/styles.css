@@ -2975,6 +2975,21 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   min-width: 245px;
 }
 
+.model-hybrid-benchmark .model-results-table,
+.model-hybrid-benchmark .model-results-table td:first-child {
+  min-width: 0;
+}
+
+.model-hybrid-benchmark .model-results-table :is(th, td):nth-child(2) {
+  text-align: right;
+}
+
+.model-hybrid-benchmark td:first-child strong {
+  display: block;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+
 .model-results-table td small {
   display: block;
   max-width: 310px;
@@ -3005,6 +3020,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   border-bottom: 1px solid var(--line);
 }
 
+.model-hybrid-benchmark .model-note {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .model-note > span {
   width: 9px;
   height: 9px;
@@ -3030,6 +3049,19 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 
 @media (max-width: 720px) {
+  .model-hybrid-benchmark {
+    padding-inline: 12px;
+  }
+
+  .model-hybrid-benchmark .model-results-table :is(th, td) {
+    padding-inline: 3px;
+  }
+
+  .model-hybrid-benchmark .model-results-table th {
+    font-size: 0.7rem;
+    letter-spacing: normal;
+  }
+
   .model-hero {
     align-items: stretch;
     flex-direction: column;

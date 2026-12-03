@@ -103,6 +103,6 @@ export type InvestigatorCall = InvestigatorCallCard & {
 export type ModelApproachesReport = {
   available: boolean;
   split?: { train: number; test: number };
-  topic?: Array<{ id: string; family: string; summary: string; macro_f1: number; accuracy: number; seconds: number; candidate_recall_at_k?: number }>;
-  outcome?: Record<string, Array<{ id: string; family: string; summary: string; auc: number; pr_auc: number; brier: number; balanced_accuracy: number; seconds: number }>>;
+  topic?: Array<{ id: string; family: string; summary: string; macro_f1: number; accuracy: number; seconds: number | null; candidate_recall_at_k?: number }>;
+  outcome?: Record<string, Array<{ id: string; family: string; summary: string; auc: number; pr_auc: number; brier: number; balanced_accuracy: number; seconds: number | null }>>;
 };
