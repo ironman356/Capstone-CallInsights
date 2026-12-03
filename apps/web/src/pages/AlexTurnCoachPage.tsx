@@ -76,13 +76,13 @@ export default function AlexTurnCoachPage() {
     <div className="coach-page">
       <div className="model-hero panel-card">
         <div>
-          <p className="section-kicker">Alex turn coach · real SPS calls</p>
+          <p className="section-kicker">Alex turn coach · {meta?.demo ? "synthetic local demonstration" : "real SPS calls"}</p>
           <h3>What should the agent do next to get this call resolved?</h3>
           <p>
-            On every customer turn the coach detects the issue mix from the customer's words, then suggests the behaviors that were linked to
+            {meta?.demo ? "Local demo mode uses simple illustrative rules and made-up dialogue. It does not run the SPS model or provide measured recommendations." : <>On every customer turn the coach detects the issue mix from the customer's words, then suggests the behaviors that were linked to
             resolution for that mix in {meta ? "10,000" : "the"} SPS calls (found in Jan–Feb, checked again on March). Behavior groups were
             discovered by {meta?.grouping ? `${meta.grouping.approach.replace("_", " + ")} (K=${meta.grouping.k})` : "clustering"}; names come from the
-            internal GPU LLM. These are associations adjusted for agent, issue and call difficulty, not proven causes.
+            internal GPU LLM. These are associations adjusted for agent, issue and call difficulty, not proven causes.</>}
           </p>
         </div>
         <div className="coach-label-toggle" role="group" aria-label="Outcome label">
@@ -145,21 +145,21 @@ export default function AlexTurnCoachPage() {
                   <div key={issue.issue_id} className="coach-issue">
                     <span>{issue.name}</span>
                     <div className="coach-bar"><i style={{ width: pct(issue.probability) }} /></div>
-                    <small>{pct(issue.probability)}</small>
+                    <small>{rec.demo ? "rule match" : pct(issue.probability)}</small>
                   </div>
                 ))}
                 {rec.issue_mix ? (
                   <p className="coach-muted">
                     Matched issue mix: {rec.issue_mix.calls.toLocaleString()} past calls, {pct(rec.issue_mix.resolved_rate)} resolved.
                   </p>
-                ) : <p className="coach-muted">No issue mix matched; showing behaviors that helped across all calls.</p>}
+                ) : <p className="coach-muted">{rec.demo ? "Illustrative rules only; no SPS model or measured outcomes were used." : "No issue mix matched; showing behaviors that helped across all calls."}</p>}
               </div>
 
               {rec.suggested_line ? (
                 <div className="coach-say-next">
                   <span><Lightbulb size={15} /> Say next · {rec.suggested_behavior}</span>
                   <blockquote>{rec.suggested_line}</blockquote>
-                  <small>A real agent line from a resolved call with this issue mix, chosen to fit what the customer just said.</small>
+                  <small>{rec.demo ? "Illustrative line written for the local demo." : "A real agent line from a resolved call with this issue mix, chosen to fit what the customer just said."}</small>
                 </div>
               ) : null}
 
@@ -172,7 +172,7 @@ export default function AlexTurnCoachPage() {
                       <small>{item.description}</small>
                     </div>
                     <div className="coach-meta">
-                      <span className={`coach-pill ${item.verdict.startsWith("supported") ? "good" : "maybe"}`}>{item.verdict.startsWith("supported") ? "Replicated" : "Suggestive"}</span>
+                      <span className={`coach-pill ${item.verdict.startsWith("supported") ? "good" : "maybe"}`}>{rec.demo ? "Illustrative" : item.verdict.startsWith("supported") ? "Replicated" : "Suggestive"}</span>
                       <span title="Adjusted odds of resolution when the agent does this (Jan–Feb, 95% CI)">{odds(item.odds_ratio, item.or_ci)}</span>
                       <small>{item.already_used ? `done at turn ${item.used_at_turn}` : item.scope === "issue_mix" ? "for this issue mix" : "across all calls"}</small>
                     </div>

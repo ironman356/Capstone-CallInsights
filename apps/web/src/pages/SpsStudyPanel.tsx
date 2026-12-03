@@ -26,8 +26,8 @@ export default function SpsStudyPanel() {
   if (!study.available) {
     return (
       <article className="panel-card model-notes-card">
-        <div className="panel-heading"><div><p className="section-kicker">Real SPS data</p><h3>No real-data study yet</h3></div><Database size={19} /></div>
-        <p>{study.hint}</p>
+        <div className="panel-heading"><div><p className="section-kicker">SPS report · aggregate findings</p><h3>Results from 10,000 historical calls</h3></div><Database size={19} /></div>
+        <p>January–February: 5,973 calls for discovery. March: 4,027 held-out calls for replication. The issue-based coach was estimated to improve resolution by 6.9–9.7 percentage points in an offline evaluation, not a live pilot. Findings are observational and need prospective validation.</p>
       </article>
     );
   }

@@ -44,7 +44,7 @@ export default function ModelApproachesPage() {
 
   if (query.isLoading) return <section className="model-approaches-page"><p>Loading the real-data comparison…</p></section>;
   if (!report?.available || !report.topic) {
-    return <section className="model-approaches-page"><SpsStudyPanel /><p>Run <code>python scripts/run_sps_study.py approaches</code> on the SPS laptop to compare models on real calls.</p></section>;
+    return <section className="model-approaches-page"><SpsStudyPanel /><article className="panel-card model-table-panel"><div className="panel-heading"><div><p className="section-kicker">Published report summary</p><h3>Held-out March model results</h3></div></div><p>These figures are transcribed from the SPS report; detailed prediction files and individual calls are not included.</p><table className="model-results-table"><thead><tr><th>Task</th><th>Method</th><th>Metric</th></tr></thead><tbody><tr><td>Issue detection</td><td>Stacked ML + LLM</td><td>0.452 macro-F1</td></tr><tr><td>Issue detection</td><td>SVM top-3 + LLM</td><td>0.440 macro-F1</td></tr><tr><td>Issue detection</td><td>Word/character logistic regression</td><td>0.412 macro-F1</td></tr><tr><td>Resolution prediction</td><td>Word TF-IDF + call details</td><td>0.851 AUC (LLM outcome label)</td></tr></tbody></table></article></section>;
   }
 
   const topic = [...report.topic].sort((a, b) => b.macro_f1 - a.macro_f1);

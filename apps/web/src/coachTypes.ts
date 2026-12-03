@@ -40,6 +40,7 @@ export interface CoachGuardrail {
 }
 
 export interface CoachRecommendation {
+  demo?: boolean;
   label: CoachLabel;
   guardrails?: CoachGuardrail[];
   detected_issues: Array<{ issue_id: number; name: string; probability: number }>;
@@ -52,6 +53,7 @@ export interface CoachRecommendation {
 }
 
 export interface CoachMeta {
+  demo?: boolean;
   label: CoachLabel;
   outcome: string;
   grouping: { approach: string; k: number } | null;

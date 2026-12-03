@@ -523,6 +523,9 @@ def _coach(label: str):
 def get_sps_coach_meta(label: str = "llm") -> dict:
     if label not in ("llm", "observed"):
         raise HTTPException(status_code=400, detail="label must be llm or observed")
+    if not (SPS_STUDY_DIR / "models" / f"coach_{label}.joblib").exists():
+        from app.services.sps.demo_coach import meta
+        return meta(label)
     coach = _coach(label)
     cfg = coach.config
     return {
@@ -541,4 +544,8 @@ def get_sps_coach_meta(label: str = "llm") -> dict:
 @router.post("/sps-coach/recommend")
 def post_sps_coach_recommend(payload: CoachRequest) -> dict:
     """Run on every customer turn: issue mix so far, behaviors to use next / avoid, and a suggested line."""
-    return _coach(payload.label).recommend([t.model_dump() for t in payload.turns])
+    turns = [t.model_dump() for t in payload.turns]
+    if not (SPS_STUDY_DIR / "models" / f"coach_{payload.label}.joblib").exists():
+        from app.services.sps.demo_coach import recommend
+        return recommend(turns, payload.label)
+    return _coach(payload.label).recommend(turns)
