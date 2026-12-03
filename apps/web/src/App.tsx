@@ -177,7 +177,7 @@ const PAGE_META: Record<PageKey, { title: string; description: string }> = {
   },
   "model-approaches": {
     title: "Models",
-    description: "Compare topic-mapping and agent-approach extraction methods on the same frozen benchmark.",
+    description: isPublicDemo ? "See how CallInsights evaluates issue detection and resolution prediction." : "Compare topic-mapping and agent-approach extraction methods on the same frozen benchmark.",
   },
   "ask-ci": {
     title: "Ask CI",
@@ -193,7 +193,7 @@ const PAGE_META: Record<PageKey, { title: string; description: string }> = {
   },
   "alex-coach": {
     title: "Alex Turn Coach",
-    description: "Every customer turn: detected issue mix, the agent behaviors linked to resolution on real SPS calls, and a suggested next line.",
+    description: isPublicDemo ? "Try a sample customer turn and see an illustrative suggestion for what the agent could say next." : "Every customer turn: detected issue mix, the agent behaviors linked to resolution on real SPS calls, and a suggested next line.",
   },
   "knowledge-graph": {
     title: "Knowledge Graph",
@@ -221,11 +221,11 @@ const PAGE_META: Record<PageKey, { title: string; description: string }> = {
   },
   investigator: {
     title: "Loan Investigator",
-    description: "Pick any loan: see the turn the call derailed, why, and how accurate the scores are.",
+    description: isPublicDemo ? "Review a fictional call turn by turn." : "Pick any loan: see the turn the call derailed, why, and how accurate the scores are.",
   },
   "alex-talk": {
     title: "Talk to Alex",
-    description: "Ask Alex out loud. Alex answers from 10,000 real calls and shows the evidence.",
+    description: isPublicDemo ? "Type or speak a sample question to hear how Alex responds in the demo." : "Ask Alex out loud. Alex answers from 10,000 real calls and shows the evidence.",
   },
 };
 
@@ -256,7 +256,6 @@ const STORY: StoryStep[] = [
   },
 ];
 const NEW_PAGES = new Set<PageKey>(["investigator", "alex-talk"]);
-const SPS_ONLY_PAGES = new Set<PageKey>(["investigator", "alex-talk", "alex-coach", "model-approaches"]);
 const PAGE_ICONS: Partial<Record<PageKey, typeof LayoutDashboard>> = {
   overview: LayoutDashboard, issues: ListTree, calls: PhoneCall, governance: ShieldCheck, learning: Activity,
   investigator: SearchCheck, results: Layers, "approach-matrix": Grid3x3, "compare-approaches": GitCompareArrows,
@@ -271,8 +270,6 @@ function App() {
   // The poster style is light-only; the old dark theme is retired.
   const [theme] = useState<ThemeMode>("light");
   const [page, setPage] = useState<PageKey>(() => pageFromPath(window.location.pathname));
-  const [navigationOpen, setNavigationOpen] = useState(false);
-  const navigationToggleRef = useRef<HTMLButtonElement>(null);
   const [issueFilter, setIssueFilter] = useState("");
   const [callIssueFilter, setCallIssueFilter] = useState("");
   const [callIssueSort, setCallIssueSort] = useState<"issue-asc" | "issue-desc" | "recent" | "oldest">("issue-asc");
@@ -323,7 +320,6 @@ function App() {
   useEffect(() => {
     const onPopState = () => {
       setPage(pageFromPath(window.location.pathname));
-      setNavigationOpen(false);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
@@ -689,7 +685,6 @@ function App() {
             <div key={step.key} className={`ci-nav-group ${step.key === currentStep.key ? "current" : ""}`}>
               {step.label ? <p className="ci-nav-step">{step.label}</p> : null}
               {step.pages.map(([key, label]) => {
-                if (isPublicDemo && SPS_ONLY_PAGES.has(key)) return null;
                 const Icon = PAGE_ICONS[key] ?? LayoutDashboard;
                 return (
                   <button key={key} type="button" className={`ci-nav-item ${page === key ? "active" : ""}`}
@@ -1302,7 +1297,14 @@ function App() {
 
         {page === "governance" ? <AdminAiGovernancePage workspace={workspace} /> : null}
 
-        {page === "model-approaches" ? <ModelApproachesPage /> : null}
+        {page === "model-approaches" ? (
+          isPublicDemo ? (
+            <section className="panel-card">
+              <h2>How the models are evaluated</h2>
+              <p>CallInsights compares rules, statistical models, and language models on calls held out from training. Issue detection is evaluated with accuracy and macro-F1. Resolution prediction is evaluated with AUC.</p>
+            </section>
+          ) : <ModelApproachesPage />
+        ) : null}
 
         {page === "visual-lab" ? (
           <UiDesignLabPage

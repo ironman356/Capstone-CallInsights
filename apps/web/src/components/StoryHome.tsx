@@ -111,9 +111,9 @@ export function StoryHome({ dashboard, onNavigate, realData }: Props) {
           <img src={`${import.meta.env.BASE_URL}brand/alex_bust.jpg`} alt="Alex, the AI voice agent" />
           <div>
             <h3>Alex is ready</h3>
-            <p>{isPublicDemo ? "Try a sample conversation and see how CallInsights scores the outcome." : "Ask a question out loud, get the approach that resolves calls like it, and see the evidence."}</p>
+            <p>{isPublicDemo ? "Ask Alex a sample question or simulate a call to see how CallInsights scores the outcome." : "Ask a question out loud, get the approach that resolves calls like it, and see the evidence."}</p>
             <div className="ci-quick">
-              {isPublicDemo ? null : <button type="button" className="primary-button" onClick={() => onNavigate("alex-talk")}><Mic size={16} /> Talk to Alex</button>}
+              <button type="button" className="primary-button" onClick={() => onNavigate("alex-talk")}><Mic size={16} /> Talk to Alex</button>
               <button type="button" className="ghost-button" onClick={() => onNavigate("simulator")}><PhoneCall size={16} /> Simulate a call</button>
             </div>
           </div>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Dice5, Info, Search, ShieldAlert, TrendingDown } from "lucide-react";
-import { api } from "../api";
+import { Dice5, Info, Search, ShieldAlert, TrendingDown } from "lucide-react";
+import { api, isPublicDemo } from "../api";
 import type { DerailCause, InvestigatorCall, InvestigatorCallCard, InvestigatorSummary } from "../investigatorTypes";
 import "./investigator.css";
 
@@ -199,7 +199,7 @@ function DemoInvestigator() {
 }
 
 export function LoanInvestigatorPage() {
-  const summaryQuery = useQuery({ queryKey: ["investigator-summary"], queryFn: api.getInvestigatorSummary, staleTime: Infinity });
+  const summaryQuery = useQuery({ queryKey: ["investigator-summary"], queryFn: api.getInvestigatorSummary, staleTime: Infinity, enabled: !isPublicDemo });
   const summary = summaryQuery.data;
   const [callId, setCallId] = useState<string | null>(null);
   const [loanInput, setLoanInput] = useState("");
@@ -238,7 +238,7 @@ export function LoanInvestigatorPage() {
     await openLoan(pick.loan_id);
   }
 
-  if (summaryQuery.isError) {
+  if (isPublicDemo || summaryQuery.isError) {
     return <DemoInvestigator />;
   }
   if (!summary) return <section className="inv-empty"><p>Loading 10,000 scored calls…</p></section>;
