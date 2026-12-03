@@ -68,5 +68,13 @@
 .alex-controls .chip.v { border-color: #c3a8ef; color: var(--violet); }
 .alex-controls .chip:disabled { opacity: 0.45; cursor: not-allowed; }
 .alex-note { flex-basis: 100%; color: var(--gray); font-size: 13px; font-style: italic; }
+.alex-camera { padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+.alex-camera-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.alex-camera-header strong { font-family: var(--font-display); font-size: 17px; }
+.alex-camera-header p, .alex-camera small, .alex-camera-status { color: var(--gray); font-size: 13px; }
+.alex-camera-header p { margin: 5px 0; }
+.alex-camera-video { display: block; width: min(360px, 100%); aspect-ratio: 4 / 3; object-fit: cover; transform: scaleX(-1); border-radius: 14px; margin-top: 14px; background: #18293b; }
+.alex-camera-legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.alex-camera-legend span { padding: 7px 10px; border-radius: 999px; background: var(--surface); font-size: 12px; font-weight: 600; }
 
 @media (max-width: 1000px) { .alex-stage { grid-template-columns: 1fr; } .alex-prism { position: static; } }

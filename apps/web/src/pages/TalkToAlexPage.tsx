@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Hand, Mic, MicOff, PhoneForwarded, ShieldAlert, Square, Volume2 } from "lucide-react";
 import { api } from "../api";
+import AlexGestureCamera from "../components/AlexGestureCamera";
 import type { CoachRecommendation } from "../coachTypes";
 import type { CallCard } from "../types";
 import "./talkToAlex.css";
@@ -92,7 +93,10 @@ export function TalkToAlexPage({ calls }: { calls: CallCard[] }) {
         const answer = handoff
           ? "This is a simulated handoff. In a real deployment, a supervisor would receive the call context."
           : `This is a local demonstration. For ${rec.detected_issues[0]?.name.toLowerCase() ?? "this question"}, an illustrative next step is to clarify the request and explain the next action. ${rec.suggested_line ?? ""}`;
-        setInsight({ demo: true, issue: rec.detected_issues[0]?.name ?? "Demo", a: null, b: null, evidence: [], guardrail: null, handoff, answer });
+        setInsight({ demo: true, issue: rec.detected_issues[0]?.name ?? "Demo",
+          a: { name: "Clarify the issue and explain the next step", rate: null, n: 0 },
+          b: { name: "Leave the next step unclear", rate: null, n: 0 },
+          evidence: [], guardrail: null, handoff, answer });
         say(answer);
         return;
       }
@@ -134,6 +138,7 @@ export function TalkToAlexPage({ calls }: { calls: CallCard[] }) {
   }
 
   function listen() {
+    if (listening || busy) return;
     const rec = getRecognizer();
     if (!rec) return;
     recRef.current = rec;
@@ -213,21 +218,22 @@ export function TalkToAlexPage({ calls }: { calls: CallCard[] }) {
 
               {insight.a && !insight.handoff ? (
                 <div className="alex-glass alex-insight">
-                  <div className="alex-tag">FLOATING INSIGHT · REAL SPS CALLS</div>
+                  <div className="alex-tag">FLOATING INSIGHT · {insight.demo ? "ILLUSTRATIVE DEMO" : "REAL SPS CALLS"}</div>
                   <h3>{insight.issue}</h3>
                   {[insight.a, insight.b].filter(Boolean).map((row, i) => (
                     <div key={row!.name} className={`alex-row ${i === 0 ? "a" : "b"} ${shown?.name === row!.name ? "focus" : ""}`}>
                       <div className="alex-row-label"><span>{i === 0 ? "A · Do" : "B · Avoid"} · {row!.name}</span><b>{row!.rate === null ? "–" : `${Math.round(row!.rate * 100)}%`}</b></div>
                       <div className="alex-bar"><i style={{ width: `${Math.round((row!.rate ?? 0) * 100)}%` }} /></div>
-                      <small>{row!.n.toLocaleString()} calls · share resolved</small>
+                      <small>{insight.demo ? "Example only · no measured rate" : `${row!.n.toLocaleString()} calls · share resolved`}</small>
                     </div>
                   ))}
                   <div className="alex-ev">
-                    <span>Evidence: <b>{(insight.a?.n ?? 0).toLocaleString()}</b> calls</span>
+                    <span>{insight.demo ? "No SPS call evidence is loaded" : <>Evidence: <b>{(insight.a?.n ?? 0).toLocaleString()}</b> calls</>}</span>
                     <button type="button" className="alex-hand" onClick={() => setShowEvidence((v) => !v)}><Hand size={16} /> {showEvidence ? "Hide evidence" : "Raise your hand to view evidence"}</button>
                   </div>
                   {showEvidence ? (
                     <ul className="alex-evidence">
+                      {insight.demo ? <li>Demonstration mode: connect an approved SPS dataset to inspect real supporting calls.</li> : null}
                       {insight.evidence.map((c) => (
                         <li key={c.call_id}><b>{c.call_id}</b> · {c.outcome} · {c.turn_count ?? "?"} turns<br /><small>{c.summary}</small></li>
                       ))}
@@ -247,8 +253,14 @@ export function TalkToAlexPage({ calls }: { calls: CallCard[] }) {
         <button type="button" className="chip" onClick={() => insight?.a && say(`Do this: ${insight.a.name}.`)} disabled={!insight?.a}>Point · select</button>
         <button type="button" className="chip v" onClick={() => setShowEvidence(true)} disabled={!insight?.a}>“Show evidence”</button>
         <button type="button" className="chip v" onClick={stopAll}><Square size={12} /> “Stop”</button>
-        <span className="alex-note">{insight?.demo ? "Local demo: illustrative responses only; no SPS model or real call data is used." : "When connected to the SPS study, rates are the share of SPS calls (Jan–Mar 2026) that resolved."} Camera gestures are shown as buttons; voice commands work with Speak.</span>
+        <span className="alex-note">{insight?.demo ? "Local demo: illustrative responses only; no SPS model or real call data is used." : "When connected to the SPS study, rates are the share of SPS calls (Jan–Mar 2026) that resolved."} The buttons remain available alongside camera and voice controls.</span>
       </section>
+      <AlexGestureCamera onGesture={(gesture) => {
+        if (gesture === "Open_Palm") stopAll();
+        if (gesture === "Pointing_Up" && insight?.a) setShowEvidence(true);
+        if (gesture === "Victory" && insight?.b) setCompareB((value) => !value);
+        if (gesture === "Closed_Fist" && speechSupported && !listening && !busy) listen();
+      }} />
     </div>
   );
 }
