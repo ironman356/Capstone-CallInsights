@@ -3,6 +3,8 @@ import { BrainCircuit, CheckCircle2, Database, FlaskConical, GitCompareArrows, H
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Text, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "../api";
 import SpsStudyPanel from "./SpsStudyPanel";
+import HybridBenchmark from "../components/HybridBenchmark";
+import { isPublicDemo } from "../api";
 
 /* Real-data model comparison (scripts/run_sps_study.py approaches): every method trained on Jan-Feb SPS calls
    and scored on the same held-out March calls. */
@@ -39,12 +41,13 @@ function NameTick({ x = 0, y = 0, payload }: { x?: number; y?: number; payload?:
 }
 
 export default function ModelApproachesPage() {
-  const query = useQuery({ queryKey: ["model-approaches"], queryFn: api.getModelApproaches, staleTime: Infinity });
+  const query = useQuery({ queryKey: ["model-approaches"], queryFn: api.getModelApproaches, staleTime: Infinity, enabled: !isPublicDemo });
   const report = query.data;
 
-  if (query.isLoading) return <section className="model-approaches-page"><p>Loading the real-data comparison…</p></section>;
-  if (!report?.available || !report.topic) {
-    return <section className="model-approaches-page"><SpsStudyPanel /><article className="panel-card model-table-panel"><div className="panel-heading"><div><p className="section-kicker">Published report summary</p><h3>Held-out March model results</h3></div></div><p>These figures are transcribed from the SPS report; detailed prediction files and individual calls are not included.</p><table className="model-results-table"><thead><tr><th>Task</th><th>Method</th><th>Metric</th></tr></thead><tbody><tr><td>Issue detection</td><td>Stacked ML + LLM</td><td>0.452 macro-F1</td></tr><tr><td>Issue detection</td><td>SVM top-3 + LLM</td><td>0.440 macro-F1</td></tr><tr><td>Issue detection</td><td>Word/character logistic regression</td><td>0.412 macro-F1</td></tr><tr><td>Resolution prediction</td><td>Word TF-IDF + call details</td><td>0.851 AUC (LLM outcome label)</td></tr></tbody></table></article></section>;
+  if (isPublicDemo) return <section className="model-approaches-page"><HybridBenchmark /></section>;
+  if (query.isLoading) return <section className="model-approaches-page"><HybridBenchmark /><p>Loading the real-data comparison…</p></section>;
+  if (!report?.available || !report.topic?.length) {
+    return <section className="model-approaches-page"><HybridBenchmark /><SpsStudyPanel /><article className="panel-card model-table-panel"><div className="panel-heading"><div><p className="section-kicker">SPS report summary</p><h3>Held-out March model results</h3></div></div><p>These figures are transcribed from the SPS report; detailed prediction files and individual calls are not included.</p><table className="model-results-table"><thead><tr><th>Task</th><th>Method</th><th>Metric</th></tr></thead><tbody><tr><td>Issue detection</td><td>Stacked ML + LLM</td><td>0.452 macro-F1</td></tr><tr><td>Issue detection</td><td>SVM top-3 + LLM</td><td>0.440 macro-F1</td></tr><tr><td>Issue detection</td><td>Word/character logistic regression</td><td>0.412 macro-F1</td></tr><tr><td>Resolution prediction</td><td>Word TF-IDF + call details</td><td>0.851 AUC (LLM outcome label)</td></tr></tbody></table></article></section>;
   }
 
   const topic = [...report.topic].sort((a, b) => b.macro_f1 - a.macro_f1);
@@ -55,6 +58,7 @@ export default function ModelApproachesPage() {
 
   return (
     <section className="model-approaches-page">
+      <HybridBenchmark />
       <SpsStudyPanel />
       <div className="model-hero panel-card">
         <div>

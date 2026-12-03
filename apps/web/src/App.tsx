@@ -1302,14 +1302,7 @@ function App() {
 
         {page === "governance" ? <AdminAiGovernancePage workspace={workspace} /> : null}
 
-        {page === "model-approaches" ? (
-          isPublicDemo ? (
-            <section className="panel-card">
-              <h2>How the models are evaluated</h2>
-              <p>CallInsights compares rules, statistical models, and language models on calls held out from training. Issue detection is evaluated with accuracy and macro-F1. Resolution prediction is evaluated with AUC.</p>
-            </section>
-          ) : <ModelApproachesPage />
-        ) : null}
+        {page === "model-approaches" ? <ModelApproachesPage /> : null}
 
         {page === "visual-lab" ? (
           <UiDesignLabPage
