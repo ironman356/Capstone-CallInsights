@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CallInsights · Meet Alex, an AI voice agent that learned from real customer calls</title>
+  <meta name="description" content="CallInsights, a CS 4500 capstone at the University of Utah sponsored by Select Portfolio Servicing: Alex, an AI voice agent that learned from 10,000 real mortgage-servicing calls." />
+  <link rel="icon" href="brand/callinsights_light.png" />
+  <link rel="stylesheet" href="site.css" />
+  <link rel="stylesheet" href="pz.css" />
+</head>
+<body class="pz">
+  <!--BAND-->
+  <header class="pz-band"><div class="pz-band-in">
+    <a class="pz-logo" href="index.html" aria-label="CallInsights home"><img src="brand/callinsights_light.png" alt="" /><svg viewBox="0 0 1350 220" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#11999f" /><stop offset="0.45" stop-color="#4d8fe6" /><stop offset="1" stop-color="#7b55d9" /></linearGradient></defs><text x="0" y="160" font-family="Poppins, sans-serif" font-weight="800" font-size="192" letter-spacing="-4" fill="url(#tg)">CallInsights</text></svg></a>
+    <nav aria-label="Site"><a href="index.html">About</a><a href="tutorial.html">Tutorial</a><a href="team.html">Team</a></nav>
+    <div class="pz-uofu"><img src="ksoc_horiz.png" alt="Kahlert School of Computing, The University of Utah" /><div>CS 4500 · Fall 2026</div></div>
+  </div></header>
+  <!--/BAND-->
+
+  <main>
+    <div class="pz-intro">
+      <div class="t">
+        <div class="k">Meet <span style="color:var(--violet)">Alex</span>, an AI voice agent that learned from real customer calls</div>
+        <div class="names">Prachi Aswani · Alex Held · Anshul Kasera · Abdulrahman Al Hattali</div>
+      </div>
+      <div class="pz-card pz-sps"><span>SPONSORED BY</span><img src="sps.png" alt="Select Portfolio Servicing, Inc." /></div>
+    </div>
+
+    <div class="pz-card">
+      <div class="pz-media">
+        <div>
+          <h2>Overview</h2>
+          <p><b>CallInsights</b> is a call-intelligence platform and AI voice agent built for <b>Select Portfolio Servicing (SPS)</b>, a mortgage servicer. It learns from thousands of real customer service calls which agent behaviors actually get a customer's problem solved, and puts that knowledge into <b>Alex</b>, a voice agent that coaches on every turn of a call and explains its advice with evidence.</p>
+          <p>It is our CS 4000/4500 capstone at the University of Utah's Kahlert School of Computing, advised by Dr. David Bean.</p>
+        </div>
+        <div><img src="img/meet_alex.jpg" alt="Meet Alex: the CallInsights AI voice agent in a holographic prism" /></div>
+      </div>
+    </div>
+
+    <div class="pz-card">
+      <h2>The problem</h2>
+      <p class="pz-text">Mortgage servicers handle thousands of calls about payments, payoffs, insurance, escrow, taxes and hardship. Some end with the problem solved; many end with the customer calling back a few days later. Every agent develops their own habits, and nobody can listen to every call to learn which habits work. There isn't even a field that records whether a call was resolved, so "what should the agent say next?" is usually answered by intuition rather than evidence.</p>
+    </div>
+
+    <div class="pz-card">
+      <h2>Our solution <small>from raw calls to a playbook, with local AI models only</small></h2>
+      <div class="pz-steps">
+        <div class="pz-st"><div class="ic" style="background:#ddf5f3"><svg viewBox="0 0 24 24" fill="none" stroke="#0f8f96" stroke-width="2.2" stroke-linecap="round"><path d="M3 12h1M7 8v8M11 5v14M15 8v8M19 10v4" /></svg></div><h4>Listen</h4><p>Read 10,000 real SPS calls with personal details masked.</p></div>
+        <div class="pz-st"><div class="ic" style="background:#e0eefc"><svg viewBox="0 0 24 24" fill="none" stroke="#2a83c9" stroke-width="2.2"><circle cx="7" cy="8" r="3" /><circle cx="17" cy="7" r="2.5" /><circle cx="12" cy="17" r="3.5" /></svg></div><h4>Understand</h4><p>Group what customers call about, straight from their own words.</p></div>
+        <div class="pz-st"><div class="ic" style="background:#e4eaff"><svg viewBox="0 0 24 24" fill="none" stroke="#2f6fd8" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v10H9l-5 4z" /><path d="M8 9h8M8 12h5" /></svg></div><h4>Discover</h4><p>Find the behaviors agents use, from hundreds of thousands of sentences.</p></div>
+        <div class="pz-st"><div class="ic" style="background:#eee3fc"><svg viewBox="0 0 24 24" fill="none" stroke="#6a3fc4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 21h14M6 7h12M6 7l-3 7a3 3 0 006 0zM18 7l-3 7a3 3 0 006 0z" /></svg></div><h4>Judge</h4><p>Label each call resolved or not with a language model on SPS hardware.</p></div>
+        <div class="pz-st"><div class="ic" style="background:#f8e4f7"><svg viewBox="0 0 24 24" fill="none" stroke="#a83db8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16l4-5 3 3 6-8" /><path d="M15 6h4v4" /></svg></div><h4>Prove</h4><p>Measure which behaviors cause better outcomes, then re-test on a later month.</p></div>
+      </div>
+      <p class="pz-text" style="margin-top:18px">Those findings power <b>Alex</b>. Ask Alex a question out loud and it answers with the approach that resolves calls like yours, the approach to avoid, and the real calls behind both. During a live call, Alex's Turn Coach suggests what to do next, follows servicing rules (for example, it won't offer assistance on a foreclosure notice until the customer asks), and hands off to a person when needed. Team leads can open any loan and see the exact turn where a call started to go wrong.</p>
+      <div class="pz-local"><b>Privacy first.</b> Every model runs on SPS machines, so no customer conversation ever leaves SPS.</div>
+    </div>
+
+    <div class="pz-card">
+      <h2>See it in action</h2>
+      <div class="pz-shots">
+        <figure><img src="img/app_talk-to-alex.jpg" alt="Talk to Alex screen in the CallInsights app" /><figcaption>Talk to Alex: ask out loud, get an answer with evidence.</figcaption></figure>
+        <figure><img src="img/app_alex-coach.jpg" alt="Alex Turn Coach screen in the CallInsights app" /><figcaption>Turn Coach: what to do and avoid on every customer turn.</figcaption></figure>
+      </div>
+      <p class="pz-text"><a href="tutorial.html">Step-by-step user tutorial →</a></p>
+    </div>
+
+    <div class="pz-card">
+      <div class="pz-media">
+        <div>
+          <h2>Technologies</h2>
+          <p><b>Backend:</b> Python and FastAPI serve the analysis pipeline and the app's API. <b>Machine learning:</b> scikit-learn, MiniLM sentence embeddings, k-means clustering and double machine learning for causal estimates. <b>Language model:</b> Qwen3-32B served with vLLM on SPS's own GPU. <b>Frontend:</b> React, TypeScript and Vite, with the browser's Web Speech API for voice. <b>Hardware concept:</b> a Pepper's-ghost hologram prism for Alex.</p>
+          <div class="pz-logos"><img src="img/python.png" alt="Python" /><img src="img/fastapi.png" alt="FastAPI" /><img src="img/react.png" alt="React" /><img src="img/typescript.png" alt="TypeScript" /><img src="img/vite.png" alt="Vite" /></div>
+        </div>
+        <figure class="pz-fig"><img src="img/architecture.jpg" alt="CallInsights system architecture diagram" /><figcaption>System architecture</figcaption></figure>
+      </div>
+    </div>
+
+    <div class="pz-card">
+      <div class="pz-media rev">
+        <div>
+          <h2>Next: Alex as a hologram</h2>
+          <p>Alex is designed to appear in a Pepper's-ghost prism built for under $500: a monitor reflects Alex onto angled clear acrylic inside a black enclosure, a microphone hears the visitor, speakers carry Alex's voice and a webcam reads gestures.</p>
+        </div>
+        <figure class="pz-fig"><img src="img/hologram_build.jpg" alt="Design for the interactive Alex hologram" /></figure>
+      </div>
+    </div>
+
+    <div class="pz-card">
+      <div class="pz-media">
+        <figure class="pz-fig"><img src="img/team.jpg" alt="The CallInsights team with faculty advisor Dr. David Bean" /><figcaption>Left to right: Anshul Kasera, Abdulrahman Al Hattali, Prachi Aswani, Alex Held, and faculty advisor Dr. David Bean.</figcaption></figure>
+        <div>
+          <h2>The team</h2>
+          <p>Four University of Utah students, sponsored by Select Portfolio Servicing and advised by Dr. David Bean.</p>
+          <p><a href="team.html">Meet the team and get in touch →</a></p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!--FOOT-->
+  <footer class="pz-foot">
+    <div class="pz-stack">
+      <div class="pz-s1"><h5>Frontend</h5><div class="logos"><img src="img/react.png" alt="React" /><img src="img/typescript.png" alt="TypeScript" /><img src="img/vite.png" alt="Vite" /></div></div>
+      <div class="pz-s2"><h5>Backend</h5><div class="logos"><img src="img/python.png" alt="Python" /><img src="img/fastapi.png" alt="FastAPI" /></div></div>
+      <div class="pz-s3"><h5>Local AI</h5><p>MiniLM · RoBERTa sentiment<br />Qwen3-32B on SPS's GPU</p></div>
+      <div class="pz-s4"><h5>Quality</h5><p>25K+ lines of code<br />144 tests · CI on every commit</p></div>
+    </div>
+    <div class="pz-card pz-ack">
+      <h4>Thank you</h4>
+      <p><b>Select Portfolio Servicing</b> for sponsoring us and sharing real call data, and <b>Dr. David Bean</b> (Kahlert School of Computing) for guiding the project.</p>
+      <div class="pz-reach"><img src="img/qr.png" alt="QR code to callinsightsuofu.com" /><div><b>callinsightsuofu.com</b><span>Prachi Aswani · Alex Held · Anshul Kasera · Abdulrahman Al Hattali</span></div></div>
+    </div>
+  </footer>
+  <p class="pz-copy">CallInsights · CS 4500 Capstone · Kahlert School of Computing, University of Utah · Fall 2026</p>
+  <!--/FOOT-->
+
+  <script>
+    var here = location.pathname.split("/").pop() || "index.html";
+    document.querySelectorAll(".pz-band nav a").forEach(function (a) { if (a.getAttribute("href") === here) a.classList.add("on"); });
+  </script>
+</body>
+</html>

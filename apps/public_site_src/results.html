@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Results · CallInsights</title>
+  <meta name="description" content="CallInsights (CS 4500, University of Utah, sponsored by SPS): what 10,000 real mortgage-servicing calls teach an AI voice agent." />
+  <link rel="icon" href="brand/callinsights_light.png" />
+  <link rel="stylesheet" href="site.css" />
+  <link rel="stylesheet" href="pz.css" />
+</head>
+<body class="pz">
+  <!--BAND-->
+  <header class="pz-band"><div class="pz-band-in">
+    <a class="pz-logo" href="index.html" aria-label="CallInsights home"><img src="brand/callinsights_light.png" alt="" /><svg viewBox="0 0 1350 220" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#11999f" /><stop offset="0.45" stop-color="#4d8fe6" /><stop offset="1" stop-color="#7b55d9" /></linearGradient></defs><text x="0" y="160" font-family="Poppins, sans-serif" font-weight="800" font-size="192" letter-spacing="-4" fill="url(#tg)">CallInsights</text></svg></a>
+    <nav aria-label="Site"><a href="index.html">About</a><a href="results.html">Results</a><a href="tutorial.html">Tutorial</a><a href="team.html">Team</a></nav>
+    <div class="pz-uofu"><img src="ksoc_horiz.png" alt="Kahlert School of Computing, The University of Utah" /><div>CS 4500 · Fall 2026</div></div>
+  </div></header>
+  <!--/BAND-->
+  <div class="subbar">
+    <nav id="nav" aria-label="Sections">
+      <a href="#overview">Overview</a>
+      <a href="#issues">Issues</a>
+      <a href="#matrix">Matrix</a>
+      <a href="#behaviors">Behaviors</a>
+      <a href="#graph">Graph</a>
+      <a href="#works">What works</a>
+      <a href="#risk">Where calls derail</a>
+      <a href="#coach">Turn Coach</a>
+      <a href="#alex">Talk to Alex</a>
+      <a href="#models">Models</a>
+      <a href="#privacy">Privacy</a>
+    </nav>
+  </div>
+
+  <main>
+    <section id="overview" class="hero">
+      <p class="kicker">CS 4500 · Fall 2026 · University of Utah · Sponsored by SPS</p>
+      <h1>What if an AI voice agent could learn from <em id="hero-calls">10,000</em> real calls before taking its next one?</h1>
+      <p class="lead">We analysed real mortgage-servicing calls, found the agent behaviors linked to resolution, and taught <b>Alex</b> to use them. Every number on this page comes from that study.</p>
+      <div id="kpis" class="tiles"></div>
+      <div class="card"><h3>How calls ended</h3><div id="outcomes"></div><p class="note" id="outcome-def"></p></div>
+    </section>
+
+    <section id="issues">
+      <div class="head"><h2>Issues customers call about</h2><p><span id="issue-count"></span> call reasons, discovered from the customers' own words (no hand-written categories).</p></div>
+      <div class="grid2"><div class="card"><h3>Calls and resolution rate by issue</h3><div id="issue-chart"></div></div><div class="card"><h3>What agents most often do, by issue</h3><div id="issue-detail"></div></div></div>
+    </section>
+
+    <section id="matrix">
+      <div class="head"><h2>Effectiveness matrix</h2><p>Share of calls resolved when the agent used each behavior, per issue. Darker = resolved more often. Blank cells have fewer than 50 calls.</p></div>
+      <div class="card scroll"><div id="matrix-chart"></div></div>
+    </section>
+
+    <section id="behaviors">
+      <div class="head"><h2>Behavior portfolio</h2><p>How often agents use each behavior (across) against its causal effect on resolution (up or down). Top-right: common and helpful. Bottom-right: common and harmful.</p></div>
+      <div class="card"><div id="portfolio-chart"></div></div>
+    </section>
+
+    <section id="graph">
+      <div class="head"><h2>Knowledge graph</h2><p>Links where a behavior is used noticeably more in one issue than overall (line weight = how much more).</p></div>
+      <div class="card scroll"><div id="graph-chart"></div></div>
+    </section>
+
+    <section id="works">
+      <div class="head"><h2>What works: causal effects</h2><p>Double machine learning on Jan–Feb calls, controlling for issue mix, call length, prior contacts, agent habits and the other behaviors, then checked again on March.</p></div>
+      <div class="grid2"><div class="card"><h3>Effect on resolution (percentage points)</h3><div id="effects-chart"></div></div><div class="card"><h3>If agents followed the coach</h3><div id="policy"></div></div></div>
+    </section>
+
+    <section id="risk">
+      <div class="head"><h2>Where calls derail</h2><p>The Loan Investigator scores every call after every turn with the chance it ends resolved. In the app you can pick any loan and see the exact turn it went wrong; here are the model's results.</p></div>
+      <div id="risk-kpis" class="tiles"></div>
+      <div class="grid2">
+        <div class="card"><h3>Calibration vs the ACM's ±8% bound</h3><div id="calib"></div></div>
+        <div class="card"><h3>Does "derailed" mean anything?</h3><div id="validation"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>End-of-call scores, March calls</h3><div id="hist"></div></div>
+        <div class="card"><h3>Strongest warning signs</h3><div id="warnings"></div></div>
+      </div>
+    </section>
+
+    <section id="coach">
+      <div class="head"><h2>Alex Turn Coach</h2><p>Pick the issues on a call. The coach shows what to do and what to avoid, learned from calls with the same issue mix.</p></div>
+      <div class="card"><div id="coach-picker" class="chips"></div><div id="coach-out"></div></div>
+      <div class="card guard"><h3>Guardrail: foreclosure and notice-letter calls</h3><p>Answer the notice question first. Offer assistance options (loan modification, cash for keys, repayment plan, forbearance) <b>only after the customer asks</b>. In the study, <b id="flags"></b> calls broke this rule, and "offer assistance proactively" and "mention mortgage assistance" were both linked to <b>lower</b> resolution.</p></div>
+    </section>
+
+    <section id="alex">
+      <div class="head"><h2>Talk to Alex</h2><p>Ask out loud (Chrome or Edge) or type. Alex answers from the study results above.</p></div>
+      <div class="alex">
+        <div class="prism"><img src="brand/alex_bust.jpg" alt="Alex, the AI voice agent" /><p id="alex-state">Hi, I'm Alex. Ask me about a type of call.</p></div>
+        <div class="alex-panels">
+          <form id="ask" class="glass ask"><label class="tag violet" for="q">YOU ASK</label><div class="row"><input id="q" placeholder="What works best for payoff questions?" /><button type="button" id="speak" class="pill">Speak</button><button class="pill primary">Ask</button></div>
+            <div class="chips" id="examples"></div></form>
+          <div id="answer" class="glass" hidden><p class="tag">ALEX SAYS</p><p id="answer-text"></p><div id="answer-bars"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="models">
+      <div class="head"><h2>Which models we chose</h2><p>Every method trained on Jan–Feb and tested on the same held-out March calls.</p></div>
+      <div class="grid2"><div class="card"><h3>Mapping calls to issues (macro-F1)</h3><div id="topic-chart"></div></div><div class="card"><h3>Predicting resolution (AUC)</h3><div id="resolved-chart"></div></div></div>
+    </section>
+
+    <section id="privacy">
+      <div class="head"><h2>Privacy and governance</h2></div>
+      <div class="grid2">
+        <div class="card"><h3>What stays inside SPS</h3><ul class="list"><li>Every transcript and call summary, and the models trained on them</li><li>All call, loan and agent identifiers</li><li>All language-model work: run on SPS GPU hardware, never an outside service</li></ul><p class="note" id="privacy-note"></p></div>
+        <div class="card"><h3>Masking applied before anyone sees a call</h3><div id="masking"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <!--FOOT-->
+  <footer class="pz-foot">
+    <div class="pz-stack">
+      <div class="pz-s1"><h5>Frontend</h5><div class="logos"><img src="img/react.png" alt="React" /><img src="img/typescript.png" alt="TypeScript" /><img src="img/vite.png" alt="Vite" /></div></div>
+      <div class="pz-s2"><h5>Backend</h5><div class="logos"><img src="img/python.png" alt="Python" /><img src="img/fastapi.png" alt="FastAPI" /></div></div>
+      <div class="pz-s3"><h5>Local AI</h5><p>MiniLM · RoBERTa sentiment<br />Qwen3-32B on SPS's GPU</p></div>
+      <div class="pz-s4"><h5>Quality</h5><p>25K+ lines of code<br />144 tests · CI on every commit</p></div>
+    </div>
+    <div class="pz-card pz-ack">
+      <h4>Thank you</h4>
+      <p><b>Select Portfolio Servicing</b> for sponsoring us and sharing real call data, and <b>Dr. David Bean</b> (Kahlert School of Computing) for guiding the project.</p>
+      <div class="pz-reach"><img src="img/qr.png" alt="QR code to callinsightsuofu.com" /><div><b>callinsightsuofu.com</b><span>Prachi Aswani · Alex Held · Anshul Kasera · Abdulrahman Al Hattali</span></div></div>
+    </div>
+  </footer>
+  <p class="pz-copy">CallInsights · CS 4500 Capstone · Kahlert School of Computing, University of Utah · Fall 2026</p>
+  <!--/FOOT-->
+
+  <script src="data.js"></script>
+  <script src="site.js"></script>
+  <script>
+    var here = location.pathname.split("/").pop() || "index.html";
+    document.querySelectorAll(".pz-band nav a").forEach(function (a) { if (a.getAttribute("href") === here) a.classList.add("on"); });
+  </script>
+</body>
+</html>

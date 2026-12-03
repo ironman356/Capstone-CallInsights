@@ -31,8 +31,17 @@ export interface CoachAvoid {
   used_at_turn: number | null;
 }
 
+export interface CoachGuardrail {
+  rule: string;
+  state: "do_not_offer" | "customer_asked";
+  message: string;
+  options: string[];
+  violation: boolean;
+}
+
 export interface CoachRecommendation {
   label: CoachLabel;
+  guardrails?: CoachGuardrail[];
   detected_issues: Array<{ issue_id: number; name: string; probability: number }>;
   issue_mix: { issues: number[]; names: string[]; calls: number; resolved_rate: number } | null;
   do: CoachDo[];

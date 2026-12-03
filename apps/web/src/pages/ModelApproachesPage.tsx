@@ -1,142 +1,118 @@
-import { BrainCircuit, CheckCircle2, Database, FlaskConical, GitCompareArrows, HelpCircle, ShieldAlert, Sparkles, Target } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { BrainCircuit, CheckCircle2, Database, FlaskConical, GitCompareArrows, HelpCircle, Target } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Text, Tooltip, XAxis, YAxis } from "recharts";
+import { api } from "../api";
 import SpsStudyPanel from "./SpsStudyPanel";
-import { approachExtractionResults, benchmarkSummary, modelApproaches, type ModelFamily } from "../modelApproachData";
 
-const FAMILY_COLORS: Record<ModelFamily, string> = {
-  Hybrid: "#6ee7c8",
-  "Supervised ML": "#7ac8ff",
-  "Semantic ML": "#b7a1ff",
-  Rules: "#ffc66b",
-  Legacy: "#ff8b72",
+/* Real-data model comparison (scripts/run_sps_study.py approaches): every method trained on Jan-Feb SPS calls
+   and scored on the same held-out March calls. */
+
+const SERIES = { a: "#2f6fd8", b: "#11999f" };
+const TOOLTIP_STYLE = { background: "var(--tooltip-bg)", border: "1px solid var(--tooltip-border)", borderRadius: 12, color: "var(--tooltip-text)" };
+const NAMES: Record<string, string> = {
+  taxonomy_rules: "SPS issue rules", hybrid_llm: "Hybrid: SVM + Qwen3-32B", char_word_lr: "Char + word logistic regression",
+  char_svm: "Character SVM", word_ridge: "Word ridge", lsa_lr: "LSA + logistic regression", word_centroid: "TF-IDF centroid",
+  minilm_lr: "MiniLM embeddings + LR", char_sgd: "Character SGD", complement_nb: "Complement Naive Bayes",
+  legacy_keywords: "Original keyword rules (CS 4000)", word_tfidf_lr: "Word TF-IDF + LR",
+};
+const label = (id: string) => NAMES[id] ?? id.replace(/_/g, " ");
+const pct = (v: number | undefined) => (v === undefined ? "–" : `${(v * 100).toFixed(1)}%`);
+
+const HELP: Record<string, string> = {
+  "Macro-F1": "Balances missed and wrong predictions for each issue, then averages so every issue counts equally.",
+  Accuracy: "Share of calls where the predicted issue matches the issue recorded in the SPS call summary.",
+  AUC: "Chance the model scores a resolved call above an unresolved one (0.5 = coin flip, 1 = perfect).",
 };
 
-const METRIC_COLORS = {
-  macroF1: "#6ee7c8",
-  multiIssue: "#7ac8ff",
-} as const;
-
-const TOOLTIP_STYLE = {
-  background: "var(--tooltip-bg)",
-  border: "1px solid var(--tooltip-border)",
-  borderRadius: 14,
-  color: "var(--tooltip-text)",
-};
-
-function percent(value: number | null) {
-  return value === null ? "Not measured" : `${(value * 100).toFixed(1)}%`;
-}
-
-function seconds(value: number | null) {
-  return value === null ? "API dependent" : `${value.toFixed(3)}s`;
-}
-
-const METRIC_HELP = {
-  macroF1: { label: "Macro-F1", description: "Balances missed issues and incorrect predictions for each category, then averages the scores so every category counts equally." },
-  accuracy: { label: "Accuracy", description: "The percentage of individual issue predictions that match the correct answer." },
-  multiIssue: { label: "Multi-issue", description: "Measures whether the model gets all issues in a call correct, rather than only some of them." },
-};
-
-function MetricHeader({ metric }: { metric: keyof typeof METRIC_HELP }) {
-  const definition = METRIC_HELP[metric];
+function Help({ name }: { name: keyof typeof HELP }) {
   return (
     <span className="model-metric-help">
-      <span>{definition.label}</span>
-      <button type="button" className="model-metric-info" aria-label={`What is ${definition.label}?`} aria-describedby={`metric-help-${metric}`}>
-        <HelpCircle size={15} aria-hidden="true" />
-      </button>
-      <span className="model-metric-tooltip" id={`metric-help-${metric}`} role="tooltip">{definition.description}</span>
+      <span>{name}</span>
+      <button type="button" className="model-metric-info" aria-label={`What is ${name}?`}><HelpCircle size={15} aria-hidden="true" /></button>
+      <span className="model-metric-tooltip" role="tooltip">{HELP[name]}</span>
     </span>
   );
 }
 
-function ModelNameTick({ x = 0, y = 0, payload }: { x?: number; y?: number; payload?: { value: string } }) {
-  return <Text x={x - 10} y={y} width={220} textAnchor="end" verticalAnchor="middle" fill="var(--text)" fontSize={12}>{payload?.value ?? ""}</Text>;
+function NameTick({ x = 0, y = 0, payload }: { x?: number; y?: number; payload?: { value: string } }) {
+  return <Text x={x - 10} y={y} width={230} textAnchor="end" verticalAnchor="middle" fill="var(--text)" fontSize={12}>{payload?.value ?? ""}</Text>;
 }
 
 export default function ModelApproachesPage() {
-  const chartData = modelApproaches.map((approach) => ({
-    name: approach.name,
-    macroF1: Math.round(approach.macroF1 * 1000) / 10,
-    multiIssue: Math.round(approach.multiIssue * 1000) / 10,
-  }));
+  const query = useQuery({ queryKey: ["model-approaches"], queryFn: api.getModelApproaches, staleTime: Infinity });
+  const report = query.data;
+
+  if (query.isLoading) return <section className="model-approaches-page"><p>Loading the real-data comparison…</p></section>;
+  if (!report?.available || !report.topic) {
+    return <section className="model-approaches-page"><SpsStudyPanel /><p>Run <code>python scripts/run_sps_study.py approaches</code> on the SPS laptop to compare models on real calls.</p></section>;
+  }
+
+  const topic = [...report.topic].sort((a, b) => b.macro_f1 - a.macro_f1);
+  const best = topic[0];
+  const legacy = topic.find((t) => t.id === "legacy_keywords");
+  const resolved = [...(report.outcome?.resolved ?? [])].sort((a, b) => b.auc - a.auc);
+  const chart = topic.map((t) => ({ name: label(t.id), macroF1: +(t.macro_f1 * 100).toFixed(1), accuracy: +(t.accuracy * 100).toFixed(1) }));
 
   return (
     <section className="model-approaches-page">
       <SpsStudyPanel />
       <div className="model-hero panel-card">
         <div>
-          <p className="section-kicker">Decision Lab · synthetic benchmark</p>
-          <h3>Compare call-modelling approaches on one frozen benchmark.</h3>
-          <p>Every result below uses the same synthetic mortgage-call split. The hybrid score is a blind transcript-only Codex-agent run; all other scores come from the local reproducible benchmark.</p>
+          <p className="section-kicker">Decision lab · real SPS calls</p>
+          <h3>Which model should map calls to issues and predict resolution?</h3>
+          <p>Every method was trained on {report.split?.train.toLocaleString()} Jan–Feb calls and scored on the same {report.split?.test.toLocaleString()} held-out March calls. Nothing here is synthetic.</p>
         </div>
-        <div className="model-hero-badge"><Sparkles size={18} /><span>Recommended</span><strong>Hybrid LLM + ML</strong></div>
       </div>
 
       <div className="model-summary-grid">
-        <article className="model-summary-card"><Database size={18} /><span>Benchmark</span><strong>{benchmarkSummary.calls} calls</strong><small>{benchmarkSummary.segments} issue segments</small></article>
-        <article className="model-summary-card"><FlaskConical size={18} /><span>Held out</span><strong>{benchmarkSummary.testCalls} calls</strong><small>{benchmarkSummary.testSegments} unseen segments</small></article>
-        <article className="model-summary-card"><GitCompareArrows size={18} /><span>Compared</span><strong>{modelApproaches.length} methods</strong><small>Rules, ML, semantic, hybrid</small></article>
-        <article className="model-summary-card"><Target size={18} /><span>Best topic F1</span><strong>100.0%</strong><small>Hybrid synthetic result</small></article>
+        <article className="model-summary-card"><Database size={18} /><span>Trained on</span><strong>{report.split?.train.toLocaleString()} calls</strong><small>Jan–Feb 2026</small></article>
+        <article className="model-summary-card"><FlaskConical size={18} /><span>Held out</span><strong>{report.split?.test.toLocaleString()} calls</strong><small>March 2026, never seen in training</small></article>
+        <article className="model-summary-card"><GitCompareArrows size={18} /><span>Compared</span><strong>{topic.length + resolved.length} methods</strong><small>Rules, ML, embeddings, hybrid LLM</small></article>
+        <article className="model-summary-card"><Target size={18} /><span>Best issue mapping</span><strong>{pct(best.macro_f1)}</strong><small>{label(best.id)} · {legacy ? `${(best.macro_f1 / legacy.macro_f1).toFixed(1)}× the original keyword rules` : ""}</small></article>
       </div>
 
       <div className="model-dashboard-grid">
         <article className="panel-card model-chart-panel">
-          <div className="panel-heading">
-            <div><p className="section-kicker">Topic Mapping</p><h3>Macro-F1 and multi-issue accuracy</h3></div>
-            <BrainCircuit size={19} />
-          </div>
-          <p className="model-chart-note">Bar colors represent the metric. Model family is shown in the comparison table below.</p>
-          <div className="model-readable-chart" role="region" aria-label="Topic mapping chart; scroll horizontally on small screens" tabIndex={0}>
-            <ResponsiveContainer width="100%" minWidth={620} height={modelApproaches.length * 58 + 76}>
-              <BarChart data={chartData} layout="vertical" margin={{ top: 8, right: 20, left: 10, bottom: 8 }}>
-                <CartesianGrid horizontal={false} stroke="rgba(122,148,190,0.14)" />
-                <XAxis type="number" domain={[0, 100]} tickFormatter={(value) => `${value}%`} tick={{ fill: "var(--muted)" }} tickLine={false} axisLine={false} />
-                <YAxis type="category" dataKey="name" width={240} interval={0} tick={<ModelNameTick />} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => `${Number(value).toFixed(1)}%`} />
+          <div className="panel-heading"><div><p className="section-kicker">Issue mapping</p><h3>Macro-F1 and accuracy on March calls</h3></div><BrainCircuit size={19} /></div>
+          <div className="model-readable-chart" role="region" aria-label="Issue mapping results" tabIndex={0}>
+            <ResponsiveContainer width="100%" minWidth={620} height={topic.length * 50 + 76}>
+              <BarChart data={chart} layout="vertical" margin={{ top: 8, right: 24, left: 10, bottom: 8 }} barGap={2}>
+                <CartesianGrid horizontal={false} stroke="#eef1f8" />
+                <XAxis type="number" domain={[0, 60]} tickFormatter={(v) => `${v}%`} tick={{ fill: "var(--muted)" }} tickLine={false} axisLine={false} />
+                <YAxis type="category" dataKey="name" width={250} interval={0} tick={<NameTick />} tickLine={false} axisLine={false} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => `${Number(v).toFixed(1)}%`} />
                 <Legend verticalAlign="top" height={34} />
-                <Bar dataKey="macroF1" name="Macro-F1" fill={METRIC_COLORS.macroF1} radius={[0, 5, 5, 0]} />
-                <Bar dataKey="multiIssue" name="Multi-issue exact" fill={METRIC_COLORS.multiIssue} radius={[0, 5, 5, 0]} />
+                <Bar dataKey="macroF1" name="Macro-F1" fill={SERIES.a} radius={[0, 4, 4, 0]} barSize={12} />
+                <Bar dataKey="accuracy" name="Accuracy" fill={SERIES.b} radius={[0, 4, 4, 0]} barSize={12} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </article>
 
         <article className="panel-card model-decision-card">
-          <div className="panel-heading"><div><p className="section-kicker">Recommendation</p><h3>Use hybrid for the SPS pilot</h3></div><CheckCircle2 size={19} /></div>
-          <div className="model-decision-score"><strong>1.000</strong><span>topic macro-F1</span></div>
-          <p>The LLM first separates genuine customer problems. Embedding retrieval then limits choices to approved SPS topics, and a second LLM decision validates the label against quoted transcript evidence.</p>
+          <div className="panel-heading"><div><p className="section-kicker">What we learned</p><h3>Issue mapping is hard; resolution is predictable</h3></div><CheckCircle2 size={19} /></div>
+          <div className="model-decision-score"><strong>{resolved[0] ? resolved[0].auc.toFixed(2) : "–"}</strong><span>AUC predicting resolution ({resolved[0] ? label(resolved[0].id) : ""})</span></div>
+          <p>{topic.length > 0 ? "Many overlapping payment topics" : ""} and frequent multi-issue calls cap issue accuracy near {pct(Math.max(...topic.map((t) => t.accuracy)))}, even for the 32B LLM hybrid. The Turn Coach therefore uses the issue <em>mix</em>, not one label. Predicting whether a call resolves is much easier.</p>
           <div className="model-decision-list">
-            <span><CheckCircle2 size={15} />Exact issue count on 28/28 test calls</span>
-            <span><CheckCircle2 size={15} />Valid evidence on every predicted segment</span>
-            <span><ShieldAlert size={15} />Synthetic six-topic result, not production accuracy</span>
+            <span><CheckCircle2 size={15} />Simple text models match the LLM at a fraction of the time</span>
+            <span><CheckCircle2 size={15} />All models run locally on SPS hardware</span>
           </div>
         </article>
       </div>
 
       <article className="panel-card model-table-panel">
-        <div className="panel-heading"><div><p className="section-kicker">Full Comparison</p><h3>All topic-modelling approaches</h3></div><GitCompareArrows size={19} /></div>
-        <div className="model-metric-guide" role="note">
-          <strong>How to read the main scores</strong>
-          <span><b>Macro-F1:</b> balanced performance across issue categories.</span>
-          <span><b>Accuracy:</b> how many individual predictions were correct.</span>
-          <span><b>Multi-issue:</b> whether all problems in a call were found correctly.</span>
-          <span>Higher is better. These are saved benchmark results, not live scores. Hover over or focus a question mark for more detail.</span>
-        </div>
+        <div className="panel-heading"><div><p className="section-kicker">Full comparison</p><h3>Issue mapping, all methods</h3></div><GitCompareArrows size={19} /></div>
         <div className="model-table-scroll">
           <table className="model-results-table">
-            <thead><tr><th>Method</th><th>Family</th><th><MetricHeader metric="macroF1" /></th><th><MetricHeader metric="accuracy" /></th><th>Paraphrase</th><th>Confound split</th><th><MetricHeader metric="multiIssue" /></th><th>Runtime</th></tr></thead>
+            <thead><tr><th>Method</th><th>Family</th><th><Help name="Macro-F1" /></th><th><Help name="Accuracy" /></th><th>Runtime</th></tr></thead>
             <tbody>
-              {modelApproaches.map((approach) => (
-                <tr key={approach.id}>
-                  <td><strong>{approach.name}</strong><small>{approach.summary}</small></td>
-                  <td><span className="model-family-pill" style={{ borderColor: FAMILY_COLORS[approach.family], color: FAMILY_COLORS[approach.family] }}>{approach.family}</span></td>
-                  <td className="model-score-cell">{percent(approach.macroF1)}</td>
-                  <td>{percent(approach.accuracy)}</td>
-                  <td>{percent(approach.paraphrase)}</td>
-                  <td>{percent(approach.confound)}</td>
-                  <td>{percent(approach.multiIssue)}</td>
-                  <td>{seconds(approach.runtimeSeconds)}</td>
+              {topic.map((t) => (
+                <tr key={t.id}>
+                  <td><strong>{label(t.id)}</strong><small>{t.summary}</small></td>
+                  <td><span className="model-family-pill">{t.family}</span></td>
+                  <td className="model-score-cell">{pct(t.macro_f1)}</td>
+                  <td>{pct(t.accuracy)}</td>
+                  <td>{t.seconds.toFixed(1)}s</td>
                 </tr>
               ))}
             </tbody>
@@ -144,34 +120,29 @@ export default function ModelApproachesPage() {
         </div>
       </article>
 
-      <div className="model-dashboard-grid lower">
-        <article className="panel-card model-chart-panel">
-          <div className="panel-heading"><div><p className="section-kicker">Agent Behaviors</p><h3>Approach-extraction results</h3></div><Target size={19} /></div>
-          <div className="model-chart-box compact">
-            <ResponsiveContainer width="100%" height={320}>
-              <BarChart data={approachExtractionResults} layout="vertical" margin={{ left: 40, right: 20 }}>
-                <CartesianGrid horizontal={false} stroke="rgba(122,148,190,0.14)" />
-                <XAxis type="number" domain={[0, 1]} tickFormatter={(value) => `${Math.round(value * 100)}%`} tickLine={false} axisLine={false} />
-                <YAxis type="category" dataKey="name" width={160} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => percent(Number(value))} />
-                <Legend />
-                <Bar dataKey="macroF1" name="Macro-F1" fill="#b7a1ff" radius={[0, 7, 7, 0]} />
-                <Bar dataKey="accuracy" name="Accuracy" fill="#6ee7c8" radius={[0, 7, 7, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+      {resolved.length ? (
+        <article className="panel-card model-table-panel">
+          <div className="panel-heading"><div><p className="section-kicker">Resolution prediction</p><h3>Will this call resolve? (first 75% of turns)</h3></div><Target size={19} /></div>
+          <div className="model-table-scroll">
+            <table className="model-results-table">
+              <thead><tr><th>Method</th><th>Family</th><th><Help name="AUC" /></th><th>PR-AUC</th><th>Balanced accuracy</th><th>Brier</th><th>Runtime</th></tr></thead>
+              <tbody>
+                {resolved.map((r) => (
+                  <tr key={r.id}>
+                    <td><strong>{label(r.id)}</strong><small>{r.summary}</small></td>
+                    <td><span className="model-family-pill">{r.family}</span></td>
+                    <td className="model-score-cell">{r.auc.toFixed(3)}</td>
+                    <td>{r.pr_auc.toFixed(3)}</td>
+                    <td>{pct(r.balanced_accuracy)}</td>
+                    <td>{r.brier.toFixed(3)}</td>
+                    <td>{r.seconds.toFixed(1)}s</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </article>
-
-        <article className="panel-card model-notes-card">
-          <div className="panel-heading"><div><p className="section-kicker">Interpretation</p><h3>What the new methods taught us</h3></div><FlaskConical size={19} /></div>
-          {modelApproaches.slice(1, 9).map((approach) => (
-            <div className="model-note" key={approach.id}>
-              <span style={{ background: FAMILY_COLORS[approach.family] }} />
-              <div><strong>{approach.name}</strong><p>{approach.tradeoff}</p></div>
-            </div>
-          ))}
-        </article>
-      </div>
+      ) : null}
     </section>
   );
 }

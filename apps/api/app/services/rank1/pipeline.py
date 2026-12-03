@@ -575,6 +575,7 @@ def summarize_call(issue: str, outcome: str, behaviors: list[str], sentiments: d
 
 def call_issue_labels(call: dict) -> list[str]:
     labels = [call.get("issue", "")]
+    labels.extend(call.get("issue_mix", []))
     labels.extend(segment.get("issue", "") for segment in call.get("segments", []))
     return list(dict.fromkeys(label for label in labels if label))
 
@@ -674,6 +675,19 @@ class Rank1PipelineService:
         self.outputs_dir = settings.OUTPUTS_DIR
         self.hf_engine = HuggingFaceAdaptiveEngine()
         self.issue_memory = AdaptiveIssueMemory(self.outputs_dir / "adaptive_issue_memory.json", self.hf_engine)
+        self._cache: tuple[tuple, dict] | None = None
+
+    @property
+    def study_mode(self) -> bool:
+        """True when the data dir holds the finished real-data study (data_sps/study): dashboards then show it."""
+        from app.services.sps import study_workspace
+
+        return study_workspace.is_available(self.data_dir)
+
+    @property
+    def data_dir(self) -> Path:
+        # raw_dir is <data dir>/raw/transcripts; tests repoint raw_dir at temporary folders.
+        return self.raw_dir.parents[1]
 
     def ensure_output_dirs(self) -> None:
         self.processed_dir.mkdir(parents=True, exist_ok=True)
@@ -920,7 +934,7 @@ class Rank1PipelineService:
         )
         return {
             "issue": issue,
-            "time_window": "demo corpus",
+            "time_window": "SPS calls Jan-Mar 2026" if self.study_mode else "demo corpus",
             "sample_size": len(matching_calls),
             "outcomes": dict(counts),
             "avg_sentiment_shift": avg_shift,
@@ -1776,7 +1790,50 @@ class Rank1PipelineService:
         )
         return bundle
 
+    def run_study(self) -> dict:
+        """Real-data mode: build every dashboard from the finished SPS study (masked), not the demo keyword rules."""
+        from app.services.sps import study_workspace
+
+        self.ensure_output_dirs()
+        calls = study_workspace.build_calls(self.data_dir, score_sentiment, Turn)
+        bundle = self.build_triple_engine(calls)
+        bundle["call_details"] = {call["call_id"]: call for call in calls}
+        self._write_jsonl(self.processed_dir / "calls.jsonl", calls)
+        self._write_jsonl(self.processed_dir / "issues.jsonl", [
+            {"call_id": c["call_id"], "issue": c["issue"], "scores": c["issue_scores"], "signals": []} for c in calls])
+        self._write_jsonl(self.processed_dir / "behaviors.jsonl", [{"call_id": c["call_id"], "behaviors": c["behaviors"]} for c in calls])
+        self._write_jsonl(self.processed_dir / "sentiment.jsonl", [{"call_id": c["call_id"], **c["sentiments"]} for c in calls])
+        self._write_jsonl(self.processed_dir / "outcomes.jsonl", [{"call_id": c["call_id"], "outcome": c["outcome"]} for c in calls])
+        self._write_jsonl(self.processed_dir / "segments.jsonl", [s for c in calls for s in c["segments"]])
+        (self.outputs_dir / "triple_engine_summary.json").write_text(
+            json.dumps({"overview": bundle["overview"], "issues": bundle["issues"], "calls": bundle["calls"],
+                        "top_patterns": bundle["overview"]["top_patterns"], "source": "sps_study"}, ensure_ascii=True) + "\n",
+            encoding="utf-8",
+        )
+        return bundle
+
+    def solution_report(self) -> dict:
+        """Story -> Solution report. Several minutes on 10,000 real calls, so it is cached on disk per data build."""
+        from app.services.rank1.solutions import build_solution_report
+
+        bundle = self.load_or_run()
+        calls_path = self.processed_dir / "calls.jsonl"
+        cache_path = self.outputs_dir / "solutions_report.json"
+        key = f"{calls_path.stat().st_mtime_ns}" if calls_path.exists() else ""
+        if cache_path.exists():
+            cached = json.loads(cache_path.read_text(encoding="utf-8"))
+            if cached.get("_key") == key:
+                return cached["report"]
+        report = build_solution_report(bundle)
+        if self.study_mode:
+            report["notes"] = [n for n in report.get("notes", []) if "synthetic" not in n] + [
+                "Real SPS calls (Jan-Mar 2026, masked). Outcome = GPU LLM judge resolved in-call AND no same-issue callback within 7 days."]
+        cache_path.write_text(json.dumps({"_key": key, "report": report}), encoding="utf-8")
+        return report
+
     def run(self) -> dict:
+        if self.study_mode:
+            return self.run_study()
         self.ensure_output_dirs()
         calls = self.ingest_calls()
         calls, segments, issues, behaviors, sentiments, outcomes = self.enrich_calls(calls)
@@ -1793,6 +1850,8 @@ class Rank1PipelineService:
         )
 
     def run_incremental(self) -> dict:
+        if self.study_mode:
+            return self.load_or_run(force=False)
         self.ensure_output_dirs()
         existing_bundle = self.load_or_run(force=False)
         existing_calls = list(existing_bundle["call_details"].values())
@@ -1850,10 +1909,23 @@ class Rank1PipelineService:
     def load_or_run(self, force: bool = False) -> dict:
         summary_path = self.outputs_dir / "triple_engine_summary.json"
         calls_path = self.processed_dir / "calls.jsonl"
-        if force or not summary_path.exists() or not calls_path.exists():
-            return self.run()
+        stale = summary_path.exists() and self.study_mode and '"source": "sps_study"' not in summary_path.read_text(encoding="utf-8")[-200:]
+        if force or stale or not summary_path.exists() or not calls_path.exists():
+            self._cache = None
+            bundle = self.run()
+            self._cache = ((summary_path.stat().st_mtime_ns, calls_path.stat().st_mtime_ns), bundle)
+            return bundle
+        # 10,000 real calls take seconds to parse: keep the parsed bundle until the files change.
+        key = (summary_path.stat().st_mtime_ns, calls_path.stat().st_mtime_ns)
+        if self._cache and self._cache[0] == key:
+            return self._cache[1]
+        bundle = self._load_bundle(summary_path, calls_path)
+        self._cache = (key, bundle)
+        return bundle
 
-        calls = [json.loads(line) for line in calls_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    def _load_bundle(self, summary_path: Path, calls_path: Path) -> dict:
+        with calls_path.open(encoding="utf-8") as fh:
+            calls = [json.loads(line) for line in fh if line.strip()]
         summary = json.loads(summary_path.read_text(encoding="utf-8"))
         calls_by_id = {call["call_id"]: call for call in calls}
         call_cards = []

@@ -1,0 +1,174 @@
+/* Poster design system for the web: same header band, cards, rings, steps, scene and footer as the printed
+   poster (docs/poster/poster.html), scaled from print inches to the screen. Loaded after site.css. */
+@font-face { font-family: "Poppins"; font-weight: 800; font-display: swap; src: url("fonts/poppins-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "DM Sans"; font-weight: 500; font-display: swap; src: url("fonts/dm-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "DM Sans"; font-weight: 800; font-display: swap; src: url("fonts/dm-sans-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "DM Sans"; font-weight: 500; font-style: italic; font-display: swap; src: url("fonts/dm-sans-latin-500-italic.woff2") format("woff2"); }
+
+:root { --page: #f5f7fe; }
+body { background: var(--page); }
+html { scroll-padding-top: 130px; }
+
+/* header band (every page) */
+.pz-band { position: sticky; top: 0; z-index: 12; background: linear-gradient(90deg, #dcf5f3 0%, #e4ebff 50%, #f1e4fc 100%); border-bottom: 1px solid #dfe4f6; }
+.pz-band-in { max-width: 1240px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 18px; }
+.pz-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; flex: none; }
+.pz-logo img { height: 46px; }
+.pz-logo svg { height: 36px; width: 224px; display: block; }
+.pz-band nav { display: flex; gap: 4px; margin-left: auto; }
+.pz-band nav a { padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; }
+.pz-band nav a:hover { background: rgba(255, 255, 255, .7); }
+.pz-band nav a.on { background: #fff; box-shadow: 0 4px 14px rgba(60, 70, 160, .12); color: var(--violet); }
+.pz-uofu { flex: none; background: #fff; border-radius: 14px; padding: 6px 12px; text-align: center; box-shadow: 0 3px 12px rgba(60, 70, 160, .08); }
+.pz-uofu img { height: 22px; display: block; }
+.pz-uofu div { font-family: "Poppins"; font-weight: 800; font-size: 12px; margin-top: 2px; }
+.subbar { top: 67px; }
+
+/* poster cards and type */
+.pz-card { background: #fff; border-radius: 28px; box-shadow: 0 4px 16px rgba(60, 70, 160, .08); padding: 28px 32px; margin-bottom: 22px; }
+.pz h2 { font-family: "Poppins"; font-weight: 800; font-size: clamp(26px, 3.2vw, 38px); letter-spacing: -.01em; line-height: 1.05; }
+.pz h2 small { font-family: "DM Sans"; font-weight: 500; font-size: 17px; color: var(--gray); letter-spacing: 0; margin-left: 10px; }
+.pz-intro { display: flex; align-items: center; gap: 28px; padding: 30px 0 22px; }
+.pz-intro .t { flex: 1; }
+.pz-intro .k { font-family: "Poppins"; font-weight: 800; font-size: clamp(28px, 3.6vw, 44px); line-height: 1.08; }
+.pz-intro .names { margin-top: 10px; font-weight: 600; font-size: 19px; color: var(--gray); }
+.pz-sps { flex: none; text-align: center; padding: 16px 24px; margin-bottom: 0; }
+.pz-sps span { display: block; font-weight: 700; font-size: 12px; letter-spacing: .2em; color: var(--gray); }
+.pz-sps img { margin-top: 4px; height: 58px; }
+
+.pz-hero { display: grid; grid-template-columns: 1fr minmax(0, 560px); gap: 30px; align-items: center; }
+.pz-q { margin-top: 12px; font-weight: 500; font-size: 22px; line-height: 1.4; }
+.pz-q b { font-weight: 800; color: var(--violet); }
+.pz-rings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; text-align: center; }
+.pz-ring { position: relative; width: 100%; max-width: 168px; aspect-ratio: 1; margin: 0 auto; }
+.pz-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pz-ring div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.pz-ring b { font-family: "Poppins"; font-weight: 800; font-size: clamp(22px, 2.4vw, 30px); line-height: 1; }
+.pz-ring span { margin-top: 5px; font-weight: 600; font-size: 12px; color: var(--gray); line-height: 1.25; }
+
+.pz-steps { margin-top: 22px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px; }
+.pz-st .ic { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.pz-st .ic svg { width: 32px; height: 32px; }
+.pz-st h4 { margin: 10px 0 0; font-family: "Poppins"; font-weight: 800; font-size: 20px; }
+.pz-st p { margin: 4px 0 0; font-weight: 500; font-size: 14.5px; line-height: 1.45; color: var(--gray); }
+.pz-st .m { display: inline-block; margin-top: 8px; padding: 2px 10px; border-radius: 12px; font-weight: 700; font-size: 12px; }
+.pz-local { margin-top: 20px; padding: 12px 20px; border-radius: 16px; background: linear-gradient(90deg, var(--mint), var(--peri), var(--lilac)); font-size: 16px; font-weight: 500; text-align: center; }
+.pz-local b { font-weight: 800; color: var(--violet); }
+
+.pz-duo { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 22px; margin-bottom: 22px; }
+.pz-duo .pz-card { margin-bottom: 0; }
+.pz-cap { margin-top: 4px; font-weight: 500; font-size: 14px; color: var(--gray); }
+.pz-lesson { margin-top: 6px; font-family: "Poppins"; font-weight: 800; font-size: 21px; }
+.pz-lesson .g { color: var(--good); }
+.pz-lesson .r { color: var(--bad); }
+.pz-bubble { margin-top: 14px; background: var(--lilac); border-radius: 16px 16px 16px 4px; padding: 12px 16px; font-weight: 600; font-size: 16px; line-height: 1.4; }
+.pz-bubble small { display: block; font-weight: 800; font-size: 11px; letter-spacing: .18em; color: var(--violet); margin-bottom: 2px; }
+.pz-split { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pz-split h5 { margin: 0 0 6px; font-weight: 800; font-size: 12px; letter-spacing: .18em; padding-bottom: 4px; }
+.pz-split .do h5 { color: var(--good); border-bottom: 3px solid var(--good); }
+.pz-split .no h5 { color: var(--bad); border-bottom: 3px solid var(--bad); }
+.pz-split ul { margin: 0; padding: 0; }
+.pz-split li { list-style: none; font-weight: 500; font-size: 14.5px; line-height: 1.6; }
+.pz-handoff { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 500; font-size: 14px; color: var(--gray); }
+.pz-handoff b { background: var(--grad); color: #fff; border-radius: 10px; padding: 5px 12px; font-weight: 700; }
+.pz-fine { margin-top: 6px; font-size: 12px; font-style: italic; color: var(--gray); }
+
+.pz-pair { margin-top: 18px; display: grid; grid-template-columns: 1667fr 1212fr; gap: 22px; }
+.pz-frame { border-radius: 18px; overflow: hidden; position: relative; }
+.pz-frame > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pz-arch { aspect-ratio: 913/753; border: 2px solid #dfe4f6; }
+.pz-arch > img { object-fit: contain; background: #fff; }
+.pz-label { position: absolute; left: 12px; top: 12px; padding: 3px 12px; border-radius: 14px; background: var(--grad); color: #fff; font-weight: 800; font-size: 11px; letter-spacing: .14em; }
+.pz-ctrl { margin-top: 18px; display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 22px; }
+.pz-ctrl h4 { margin: 0; font-family: "Poppins"; font-weight: 800; font-size: 17px; }
+.pz-chips { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+.pz-chip { padding: 3px 11px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+.pz-chip.g { background: var(--mint); color: #0b6f75; }
+.pz-chip.v { background: var(--lilac); color: var(--violet); }
+.pz-idle { margin-top: 6px; font-weight: 500; font-style: italic; font-size: 15px; line-height: 1.4; color: var(--gray); }
+.pz-today { margin-top: 14px; font-weight: 500; font-size: 14.5px; color: var(--gray); }
+.pz-today b { color: var(--ink); font-weight: 800; }
+
+/* inline Alex scene (drawn at 1800x1080 and scaled to fit, as on the poster) */
+.scene { position: relative; aspect-ratio: 1800/1080; background: linear-gradient(115deg, #eefafa 0%, #f0f4ff 45%, #f6eeff 100%); }
+.scn { position: absolute; left: 0; top: 0; width: 1800px; height: 1080px; transform-origin: 0 0; color: var(--ink); }
+.scn svg.prism { position: absolute; left: 0; top: 0; width: 900px; height: 1080px; }
+.scn .gl { position: absolute; border-radius: 26px; border: 3px solid transparent; background: linear-gradient(#fff, #fff) padding-box, var(--grad) border-box; box-shadow: 0 12px 34px rgba(77, 90, 200, .14); }
+.scn .tg { font-family: "Poppins"; font-size: 19px; font-weight: 700; letter-spacing: .18em; color: var(--teal-deep); display: flex; align-items: center; gap: 12px; }
+.scn .usr { left: 1000px; top: 56px; width: 750px; padding: 24px 30px; border-radius: 26px 26px 6px 26px; background: linear-gradient(#f4ecff, #f4ecff) padding-box, var(--grad) border-box; }
+.scn .usr .tg { color: var(--violet); }
+.scn p { margin: 8px 0 0; }
+.scn .usr p { font-size: 33px; font-weight: 700; line-height: 1.25; }
+.scn .say { left: 880px; top: 268px; width: 870px; padding: 26px 32px; border-radius: 26px 26px 26px 6px; }
+.scn .say p { font-size: 31px; font-weight: 500; line-height: 1.32; }
+.scn .say b { color: var(--teal-deep); font-weight: 800; }
+.scn .wv { display: inline-flex; gap: 5px; align-items: center; margin-left: 4px; }
+.scn .wv i { display: block; width: 6px; border-radius: 3px; background: var(--grad); }
+.scn .pnl { left: 1020px; top: 520px; width: 730px; padding: 28px 34px 30px; }
+.scn .pnl h3 { margin-top: 6px; font-family: "Poppins"; font-size: 38px; font-weight: 700; }
+.scn .rw { margin-top: 22px; }
+.scn .lb { display: flex; justify-content: space-between; font-size: 25px; font-weight: 700; }
+.scn .lb span { font-family: "Poppins"; font-weight: 700; font-size: 28px; }
+.scn .ra .lb span { color: var(--teal-deep); }
+.scn .rb .lb span { color: var(--violet); }
+.scn .br { margin-top: 10px; height: 26px; border-radius: 13px; background: #eceff8; overflow: hidden; }
+.scn .br i { display: block; height: 100%; border-radius: 13px; }
+.scn .ra i { width: 78%; background: linear-gradient(90deg, #11999f, #3fc3c4); }
+.scn .rb i { width: 61%; background: linear-gradient(90deg, #8f6bff, #c39bff); }
+.scn .ev { margin-top: 24px; display: flex; justify-content: space-between; align-items: center; }
+.scn .ev .n { font-size: 24px; font-weight: 700; white-space: nowrap; }
+.scn .ev .n b { font-family: "Poppins"; font-size: 34px; color: var(--teal-deep); }
+.scn .hn { white-space: nowrap; display: flex; align-items: center; gap: 10px; padding: 9px 16px; border-radius: 40px; background: #f4ecff; border: 2px solid #b79be8; color: var(--violet); font-size: 21px; font-weight: 700; }
+.scn .hn svg, .scn .usr svg { width: 30px; height: 30px; display: inline; }
+.scn .nt { position: absolute; right: 36px; bottom: 36px; font-size: 18px; font-style: italic; color: #6b7094; }
+
+/* photo + text blocks */
+.pz-media { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: center; }
+.pz-media.rev > :first-child { order: 2; }
+.pz-media img { width: 100%; border-radius: 20px; display: block; box-shadow: 0 10px 30px rgba(60, 70, 160, .12); }
+.pz-media p { font-size: 16.5px; line-height: 1.65; margin: 10px 0 0; }
+.pz-photo-cap { margin: 8px 0 0; color: var(--gray); font-size: 13px; text-align: center; }
+
+/* poster footer (every page) */
+.pz-foot { max-width: 1240px; margin: 40px auto 0; padding: 0 24px 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 470px); gap: 22px; align-items: stretch; }
+.pz-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pz-stack > div { padding: 12px 18px; border-radius: 18px; display: flex; flex-direction: column; justify-content: center; }
+.pz-stack h5 { margin: 0; font-family: "Poppins"; font-weight: 800; font-size: 16px; }
+.pz-stack .logos { margin-top: 6px; display: flex; gap: 12px; align-items: center; }
+.pz-stack .logos img { height: 34px; width: auto; }
+.pz-stack p { margin: 4px 0 0; font-weight: 600; font-size: 13px; line-height: 1.4; }
+.pz-s1 { background: var(--mint); } .pz-s1 h5 { color: #0b6f75; }
+.pz-s2 { background: var(--peri); } .pz-s2 h5 { color: var(--blue); }
+.pz-s3 { background: var(--lilac); } .pz-s3 h5 { color: var(--violet); }
+.pz-s4 { background: var(--pink); } .pz-s4 h5 { color: #93309f; }
+.pz-ack { margin: 0; display: flex; flex-direction: column; justify-content: center; }
+.pz-ack h4 { font-family: "Poppins"; font-weight: 800; font-size: 20px; margin: 0; }
+.pz-ack p { margin: 4px 0 0; font-weight: 500; font-size: 14px; line-height: 1.45; }
+.pz-reach { margin-top: 12px; display: flex; gap: 14px; align-items: center; }
+.pz-reach img { width: 72px; height: 72px; }
+.pz-reach b { font-family: "Poppins"; font-weight: 800; font-size: 18px; display: block; color: var(--violet); }
+.pz-reach span { font-weight: 500; font-size: 13px; color: var(--gray); }
+.pz-copy { text-align: center; color: var(--gray); font-size: 13px; padding: 0 24px 28px; }
+
+@media (max-width: 980px) {
+  .pz-band-in { flex-wrap: wrap; }
+  .pz-band nav { order: 3; width: 100%; margin: 0; overflow-x: auto; }
+  .pz-uofu { margin-left: auto; }
+  .pz-intro, .pz-hero, .pz-duo, .pz-pair, .pz-ctrl, .pz-media, .pz-foot { display: grid; grid-template-columns: 1fr; }
+  .pz-media.rev > :first-child { order: 0; }
+  .pz-steps { grid-template-columns: repeat(2, 1fr); }
+  .subbar { top: 0; position: static; }
+}
+
+.pz-text { font-size: 16.5px; line-height: 1.65; margin: 10px 0 0; }
+.pz-shots { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.pz-shots figure, .pz-fig { margin: 0; }
+.pz-shots img, .pz-fig img { width: 100%; display: block; border-radius: 14px; border: 1px solid #dfe4f6; box-shadow: 0 10px 30px rgba(60, 70, 160, .12); }
+.pz-shots figcaption, .pz-fig figcaption { margin-top: 8px; color: var(--gray); font-size: 13.5px; text-align: center; }
+.pz-logos { margin-top: 14px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.pz-logos img { height: 40px; width: auto; }
+@media (max-width: 980px) { .pz-shots { grid-template-columns: 1fr; } }
+
+.tut-shot { margin-top: 12px; max-width: 820px; }
+.pz .page-hero h1 { font-weight: 800; }
+.pz .step { border-radius: 24px; }

@@ -1291,6 +1291,13 @@ def step_causal(args) -> None:
     log(f"Wrote {OUT / f'causal_report{suffix}.json'} in {out['runtime_seconds']}s")
 
 
+def step_derail(args) -> None:
+    """Turn-by-turn resolution risk for every call (Loan Investigator page). Needs the behaviors, causal and name steps."""
+    from app.services.sps import derail
+
+    derail.run(OUT, INPUT, label=args.label, log=lambda m: print(m, flush=True))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="step", required=True)
@@ -1329,9 +1336,12 @@ def main() -> int:
     p.add_argument("--label", choices=("observed", "llm"), default="llm")
     p = sub.add_parser("coach")
     p.add_argument("--label", choices=("observed", "llm"), default="llm")
+    p = sub.add_parser("derail", help="turn-by-turn resolution risk: where each call went wrong, and why")
+    p.add_argument("--label", choices=("observed", "llm"), default="llm")
     args = parser.parse_args()
     {"label": step_label, "llm": step_llm, "approaches": step_approaches, "analyze": step_analyze, "issues": step_issues,
-     "behaviors": step_behaviors, "name": step_name, "coach": step_coach, "llm-approaches": step_llm_approaches, "typed": step_typed, "causal": step_causal}[args.step](args)
+     "behaviors": step_behaviors, "name": step_name, "coach": step_coach, "llm-approaches": step_llm_approaches, "typed": step_typed, "causal": step_causal,
+     "derail": step_derail}[args.step](args)
     return 0
 
 

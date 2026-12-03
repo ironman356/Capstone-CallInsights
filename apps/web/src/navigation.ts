@@ -1,4 +1,4 @@
-export type PageKey = "results" | "compare-approaches" | "approach-matrix" | "approach-portfolio" | "overview" | "issues" | "calls" | "solutions" | "strategies" | "learning" | "model-approaches" | "ask-ci" | "live-command" | "alex-agent" | "alex-coach" | "knowledge-graph" | "simulator" | "field" | "governance" | "visual-lab" | "reports";
+export type PageKey = "results" | "compare-approaches" | "approach-matrix" | "approach-portfolio" | "overview" | "issues" | "calls" | "solutions" | "strategies" | "learning" | "model-approaches" | "ask-ci" | "live-command" | "alex-agent" | "alex-coach" | "knowledge-graph" | "simulator" | "field" | "governance" | "visual-lab" | "reports" | "investigator" | "alex-talk";
 
 const PAGE_PATHS: Record<PageKey, string> = {
   results: "/results",
@@ -22,6 +22,8 @@ const PAGE_PATHS: Record<PageKey, string> = {
   governance: "/governance",
   "visual-lab": "/visual-lab",
   reports: "/reports",
+  investigator: "/investigator",
+  "alex-talk": "/talk-to-alex",
 };
 
 export function pageFromPath(pathname: string): PageKey {

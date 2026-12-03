@@ -24,6 +24,7 @@ from app.schemas.rank1 import (
 )
 from app.services.rank1.pipeline import Rank1PipelineService
 from app.services.rank1.phrases import common_phrases
+from app.services.sps.study_workspace import transcript_text
 
 router = APIRouter(prefix="/rank1", tags=["rank1"])
 service = Rank1PipelineService()
@@ -84,7 +85,7 @@ def get_call_detail(call_id: str) -> CallDetailResponse:
         behaviors=call["behaviors"],
         sentiments=call["sentiments"],
         summary=call["summary"],
-        transcript_text=call["transcript_text"],
+        transcript_text=transcript_text(call),
         turns=call["turns"],
         segments=call["segments"],
     )
@@ -131,8 +132,7 @@ def dismiss_alert(alert_id: str) -> dict:
 
 @router.get("/solutions")
 def get_solutions() -> dict:
-    from app.services.rank1.solutions import build_solution_report
-    return build_solution_report(service.load_or_run())
+    return service.solution_report()
 
 
 class ScriptExperimentRequest(BaseModel):
@@ -374,6 +374,122 @@ def get_sps_study() -> dict:
         "topic_approaches": report.get("topic_approaches", []),
         "top_comparisons": [row for row in report.get("raw_comparisons", []) if row.get("q", 1) <= 0.05][:40],
         "playbook": playbook,
+    }
+
+
+@router.get("/model-approaches")
+def get_model_approaches() -> dict:
+    """Real-data model comparison (scripts/run_sps_study.py approaches): topic mapping + resolution prediction."""
+    import json
+
+    path = SPS_STUDY_DIR / "approaches_report.json"
+    if not path.exists():
+        return {"available": False}
+    report = json.loads(path.read_text(encoding="utf-8"))
+    typed = SPS_STUDY_DIR / "typed_report_qwen3-32b.json"
+    return {"available": True, **report, "typed_llm": json.loads(typed.read_text(encoding="utf-8")) if typed.exists() else None}
+
+
+# ------------------------------------------------------------------------------------------- loan investigator
+
+_DERAIL: dict = {}
+
+
+def _derail() -> dict:
+    """derail_llm.json from `run_sps_study.py derail`, cached until the file changes."""
+    import json
+
+    path = SPS_STUDY_DIR / "derail_llm.json"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Run: python scripts/run_sps_study.py derail")
+    stamp = path.stat().st_mtime_ns
+    if _DERAIL.get("stamp") != stamp:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        by_loan: dict[str, list[str]] = {}
+        for cid, c in data["calls"].items():
+            if c.get("loan_id"):
+                by_loan.setdefault(c["loan_id"], []).append(cid)
+        _DERAIL.update(stamp=stamp, data=data, by_loan=by_loan)
+    return _DERAIL
+
+
+def _issue_label(report: dict, ids: list[int]) -> list[str]:
+    return [report["issue_names"].get(str(i), f"issue {i}") for i in ids]
+
+
+def _call_card(report: dict, c: dict) -> dict:
+    return {k: c.get(k) for k in ("call_id", "loan_id", "month", "split", "resolved", "turns", "final_p", "start_p", "peak_p",
+                                  "slide", "drop", "derail_turn")} | {
+        "issues": _issue_label(report, c.get("issue_ids", [])), "compliance": bool(c.get("compliance")),
+        "top_cause": (c.get("causes") or [{}])[0].get("label")}
+
+
+@router.get("/loan-investigator/summary")
+def loan_investigator_summary() -> dict:
+    d = _derail()["data"]
+    report = d["report"]
+    return {
+        **{k: report[k] for k in ("label", "outcome", "method", "metrics", "calibration", "histogram", "validation",
+                                  "acm_comparison", "weights", "compliance_flags")},
+        "top100": [_call_card(report, d["calls"][cid]) for cid in report["top100"]],
+        "loan_count": len(_derail()["by_loan"]),
+        "call_count": len(d["calls"]),
+    }
+
+
+@router.get("/loan-investigator/random")
+def loan_investigator_random(unresolved_only: bool = False) -> dict:
+    import random
+
+    calls = _derail()["data"]["calls"]
+    pool = [c for c in calls.values() if not unresolved_only or not c["resolved"]]
+    pick = random.choice(pool)
+    return {"call_id": pick["call_id"], "loan_id": pick["loan_id"]}
+
+
+@router.get("/loan-investigator/loans/{loan_id}")
+def loan_investigator_loan(loan_id: str) -> dict:
+    d = _derail()
+    ids = d["by_loan"].get(loan_id.strip())
+    if not ids:
+        raise HTTPException(status_code=404, detail="Loan not found in the study (10,000 calls, Jan-Mar 2026)")
+    report = d["data"]["report"]
+    calls = sorted((d["data"]["calls"][cid] for cid in ids), key=lambda c: c["call_id"])
+    return {"loan_id": loan_id, "calls": [_call_card(report, c) for c in calls]}
+
+
+@router.get("/loan-investigator/calls/{call_id}")
+def loan_investigator_call(call_id: str) -> dict:
+    import bisect
+
+    d = _derail()
+    report, c = d["data"]["report"], d["data"]["calls"].get(call_id)
+    if c is None:
+        raise HTTPException(status_code=404, detail="Call not found")
+    detail = service.load_or_run()["call_details"].get(call_id) or {}
+    meta = detail.get("metadata", {})
+    test_sorted = report["test_final_p_sorted"]
+    pct = round(100 * bisect.bisect_left(test_sorted, c["final_p"]) / max(len(test_sorted), 1), 1)
+    same_issue = sorted(x["final_p"] for x in d["data"]["calls"].values()
+                        if x["split"] == "test" and set(x["issue_ids"]) & set(c["issue_ids"]))
+    pct_issue = round(100 * bisect.bisect_left(same_issue, c["final_p"]) / max(len(same_issue), 1), 1) if same_issue else None
+    loan_calls = [_call_card(report, d["data"]["calls"][cid]) for cid in d["by_loan"].get(c.get("loan_id") or "", []) if cid != call_id]
+    return {
+        **c,
+        "issues": _issue_label(report, c["issue_ids"]),
+        "issue_base_rates": {report["issue_names"].get(str(i), str(i)): report["issue_base_rates"].get(str(i)) for i in c["issue_ids"]},
+        "transcript": detail.get("turns", []),
+        "behavior_turns": detail.get("behavior_turns", {}),
+        "outcome_label": detail.get("outcome"),
+        "llm_in_call_status": meta.get("llm_in_call_status"),
+        "same_issue_callback_7d": meta.get("same_issue_callback_7d"),
+        "sps_summary": meta.get("sps_summary"),
+        "contact_history": meta.get("contact_history"),
+        "loan_calls": loan_calls,
+        "percentile_all": pct,
+        "percentile_same_issue": pct_issue,
+        "threshold": report["metrics"]["threshold"],
+        "masking": "Names, spelled names, dates of birth, account/loan numbers, phones, emails and addresses are masked.",
     }
 
 

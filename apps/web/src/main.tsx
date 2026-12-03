@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "framer-motion";
 import App from "./App";
 import "./styles.css";
+import "./theme.css";
 
 const queryClient = new QueryClient();
 

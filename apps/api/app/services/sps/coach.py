@@ -118,6 +118,35 @@ def build_config(report: dict, issue_report: dict, names: dict, label: str) -> d
     }
 
 
+# --------------------------------------------------------------------------------------------- guardrails
+
+ASSISTANCE_OPTIONS = ["Loan modification", "Cash for keys", "Repayment plan", "Forbearance", "Short sale", "Deed in lieu"]
+
+
+def foreclosure_guardrail(turns: list[dict]) -> list[dict]:
+    """Foreclosure / notice-letter calls: assistance may only be offered after the customer asks for it (SPS rule)."""
+    from .derail import ASKED_FOR_HELP, FORECLOSURE_CUSTOMER, OFFERED_ASSISTANCE
+
+    customer = [t["text"] for t in turns if t["speaker"] == "Customer"]
+    if not any(FORECLOSURE_CUSTOMER.search(x) for x in customer):
+        return []
+    asked = any(ASKED_FOR_HELP.search(x) for x in customer)
+    offered_early = False
+    asked_yet = False
+    for t in turns:
+        if t["speaker"] == "Customer" and ASKED_FOR_HELP.search(t["text"]):
+            asked_yet = True
+        if t["speaker"] == "Agent" and OFFERED_ASSISTANCE.search(t["text"]) and not asked_yet:
+            offered_early = True
+    if asked:
+        return [{"rule": "Foreclosure / notice call", "state": "customer_asked",
+                 "message": "The customer asked for help: list the assistance options.", "options": ASSISTANCE_OPTIONS,
+                 "violation": offered_early}]
+    return [{"rule": "Foreclosure / notice call", "state": "do_not_offer",
+             "message": "Do not offer assistance options unless the customer asks. Answer the notice question first.",
+             "options": [], "violation": offered_early}]
+
+
 # --------------------------------------------------------------------------------------------- live coach
 
 
@@ -226,7 +255,13 @@ class TurnCoach:
                           "already_used": e["type_id"] in used, "used_at_turn": used.get(e["type_id"])})
 
         next_best = next((d for d in do if not d["already_used"]), None)
+        guardrails = foreclosure_guardrail(turns)
+        if guardrails and guardrails[0]["state"] == "do_not_offer":
+            # Do not suggest an assistance line before the customer asks.
+            do = [d for d in do if "assist" not in d["name"].lower()]
+            next_best = next((d for d in do if not d["already_used"]), None)
         return {
+            "guardrails": guardrails,
             "label": self.config["label"],
             "detected_issues": detected,
             "issue_mix": None if not mix else {

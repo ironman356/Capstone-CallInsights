@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>User Tutorial · CallInsights</title>
+  <link rel="icon" href="brand/callinsights_light.png" />
+  <link rel="stylesheet" href="site.css" />
+  <link rel="stylesheet" href="pz.css" />
+</head>
+<body class="pz">
+  <!--BAND-->
+  <header class="pz-band"><div class="pz-band-in">
+    <a class="pz-logo" href="index.html" aria-label="CallInsights home"><img src="brand/callinsights_light.png" alt="" /><svg viewBox="0 0 1350 220" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#11999f" /><stop offset="0.45" stop-color="#4d8fe6" /><stop offset="1" stop-color="#7b55d9" /></linearGradient></defs><text x="0" y="160" font-family="Poppins, sans-serif" font-weight="800" font-size="192" letter-spacing="-4" fill="url(#tg)">CallInsights</text></svg></a>
+    <nav aria-label="Site"><a href="index.html">About</a><a href="tutorial.html">Tutorial</a><a href="team.html">Team</a></nav>
+    <div class="pz-uofu"><img src="ksoc_horiz.png" alt="Kahlert School of Computing, The University of Utah" /><div>CS 4500 · Fall 2026</div></div>
+  </div></header>
+  <!--/BAND-->
+
+  <main>
+    <section class="page-hero">
+      <p class="kicker">User tutorial</p>
+      <h1>Using CallInsights in five minutes</h1>
+      <p class="lead">CallInsights is a web app. It runs inside SPS, because it reads real customer calls. The steps below show what a servicing team lead or agent does with it.</p>
+    </section>
+
+    <section>
+      <div class="steps">
+        <div class="step"><div>
+          <h3>Open the app and read Home</h3>
+          <p>Home shows how many calls were analysed, the share resolved, the risk model's accuracy and any compliance flags. Below that are two work lists: <b>Calls that derailed</b> and <b>Top issues</b> with their resolution rates.</p>
+          <p class="where">Where: left sidebar → <span class="kbd">Home</span></p>
+        </div></div>
+
+        <div class="step"><div>
+          <h3>Ask Alex a question, out loud</h3>
+          <p>Press <span class="kbd">Speak</span> and ask, for example, "What works best for payoff questions?" Alex answers aloud with the approach that resolves calls like that one most often, compares it with the approach to avoid, and gives the number of real calls behind it. Say <b>"show evidence"</b> (or press <span class="kbd">Raise your hand</span>) to see those calls. Say <b>"stop"</b> to pause.</p>
+          <p>If the customer asks for a supervisor, Alex hands off to a person. On a foreclosure-notice call, Alex explains the notice first and only lists assistance options (loan modification, cash for keys, ...) after the customer asks.</p>
+          <p class="where">Where: <span class="kbd">Alex</span> → <span class="kbd">Talk to Alex</span> (Chrome or Edge for voice; typing works everywhere)</p>
+          <figure class="pz-fig tut-shot"><img src="img/app_talk-to-alex.jpg" alt="The Talk to Alex screen" /></figure>
+        </div></div>
+
+        <div class="step"><div>
+          <h3>Coach a live call, turn by turn</h3>
+          <p>Type or paste each customer turn as the call happens. The Turn Coach detects the issue mix and updates two lists: <b>Do</b> (behaviors linked to resolution on similar calls, with a suggested line) and <b>Avoid</b> (behaviors linked to unresolved calls). Behaviors the agent has already used drop off the Do list.</p>
+          <p class="where">Where: <span class="kbd">Alex</span> → <span class="kbd">Turn Coach</span></p>
+          <figure class="pz-fig tut-shot"><img src="img/app_alex-coach.jpg" alt="The Alex Turn Coach screen with a sample conversation" /></figure>
+        </div></div>
+
+        <div class="step"><div>
+          <h3>Find where a call went wrong</h3>
+          <p>Enter a loan ID, press <span class="kbd">Random loan</span>, or pick one of the <b>Top 100 derailed calls</b>. The chart shows the chance the call ends resolved after every turn. The highlighted turn is where it derailed, and the cards underneath explain why (for example, "agent asked for documents again"), each with its measured effect. Click any point on the chart to jump to that turn in the masked transcript.</p>
+          <p class="where">Where: <span class="kbd">Calls &amp; loans</span> → <span class="kbd">Loan Investigator</span></p>
+        </div></div>
+
+        <div class="step"><div>
+          <h3>Explore what works across all calls</h3>
+          <p>Use the Insights pages to compare agent behaviors: the <b>Effectiveness Matrix</b> (behavior × issue), <b>Compare</b> (up to four behaviors side by side), <b>Portfolio</b> (how often vs how much it helps) and the <b>Knowledge Graph</b>. Every number links back to the calls behind it.</p>
+          <p class="where">Where: <span class="kbd">Insights</span></p>
+        </div></div>
+
+        <div class="step"><div>
+          <h3>Turn findings into action</h3>
+          <p><b>What Works</b> lists the behaviors with a causal effect on resolution. Create an <b>Action Plan</b> from any issue (owner, hypothesis, deadline, evidence calls) and track it across stages. <b>Reports → Download PDF</b> exports a leadership summary.</p>
+          <p class="where">Where: <span class="kbd">Playbook</span></p>
+        </div></div>
+
+        <div class="step"><div>
+          <h3>Try a call without a customer</h3>
+          <p>In the <b>Call Simulator</b>, speak or type a customer line and an agent reply. You get the redacted transcript, the predicted outcome, behaviors detected and the risk of a repeat call or escalation.</p>
+          <p class="where">Where: <span class="kbd">Alex</span> → <span class="kbd">Call Simulator</span></p>
+          <figure class="pz-fig tut-shot"><img src="img/app_simulator.jpg" alt="The Call Simulator screen" /></figure>
+        </div></div>
+
+        <div class="step"><div>
+          <h3>Check privacy and the models</h3>
+          <p><b>Governance</b> shows what is masked and the controls on the data. <b>Models</b> compares every method we tested on the same unseen calls, so reviewers can see why each model was chosen.</p>
+          <p class="where">Where: <span class="kbd">Admin</span></p>
+        </div></div>
+      </div>
+    </section>
+  </main>
+
+  <!--FOOT-->
+  <footer class="pz-foot">
+    <div class="pz-stack">
+      <div class="pz-s1"><h5>Frontend</h5><div class="logos"><img src="img/react.png" alt="React" /><img src="img/typescript.png" alt="TypeScript" /><img src="img/vite.png" alt="Vite" /></div></div>
+      <div class="pz-s2"><h5>Backend</h5><div class="logos"><img src="img/python.png" alt="Python" /><img src="img/fastapi.png" alt="FastAPI" /></div></div>
+      <div class="pz-s3"><h5>Local AI</h5><p>MiniLM · RoBERTa sentiment<br />Qwen3-32B on SPS's GPU</p></div>
+      <div class="pz-s4"><h5>Quality</h5><p>25K+ lines of code<br />144 tests · CI on every commit</p></div>
+    </div>
+    <div class="pz-card pz-ack">
+      <h4>Thank you</h4>
+      <p><b>Select Portfolio Servicing</b> for sponsoring us and sharing real call data, and <b>Dr. David Bean</b> (Kahlert School of Computing) for guiding the project.</p>
+      <div class="pz-reach"><img src="img/qr.png" alt="QR code to callinsightsuofu.com" /><div><b>callinsightsuofu.com</b><span>Prachi Aswani · Alex Held · Anshul Kasera · Abdulrahman Al Hattali</span></div></div>
+    </div>
+  </footer>
+  <p class="pz-copy">CallInsights · CS 4500 Capstone · Kahlert School of Computing, University of Utah · Fall 2026</p>
+  <!--/FOOT-->
+  <script>
+    var here = location.pathname.split("/").pop() || "index.html";
+    document.querySelectorAll(".pz-band nav a").forEach(function (a) { if (a.getAttribute("href") === here) a.classList.add("on"); });
+  </script>
+</body>
+</html>

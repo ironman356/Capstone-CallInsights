@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Team · CallInsights</title>
+  <link rel="icon" href="brand/callinsights_light.png" />
+  <link rel="stylesheet" href="site.css" />
+  <link rel="stylesheet" href="pz.css" />
+</head>
+<body class="pz">
+  <!--BAND-->
+  <header class="pz-band"><div class="pz-band-in">
+    <a class="pz-logo" href="index.html" aria-label="CallInsights home"><img src="brand/callinsights_light.png" alt="" /><svg viewBox="0 0 1350 220" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#11999f" /><stop offset="0.45" stop-color="#4d8fe6" /><stop offset="1" stop-color="#7b55d9" /></linearGradient></defs><text x="0" y="160" font-family="Poppins, sans-serif" font-weight="800" font-size="192" letter-spacing="-4" fill="url(#tg)">CallInsights</text></svg></a>
+    <nav aria-label="Site"><a href="index.html">About</a><a href="tutorial.html">Tutorial</a><a href="team.html">Team</a></nav>
+    <div class="pz-uofu"><img src="ksoc_horiz.png" alt="Kahlert School of Computing, The University of Utah" /><div>CS 4500 · Fall 2026</div></div>
+  </div></header>
+  <!--/BAND-->
+
+  <main>
+    <div class="pz-intro">
+      <div class="t">
+        <div class="k">The team behind <span style="color:var(--violet)">Alex</span></div>
+        <div class="names">Four University of Utah students · sponsored by Select Portfolio Servicing · advised by Dr. David Bean</div>
+      </div>
+    </div>
+
+    <div class="pz-card" style="padding:14px">
+      <img src="img/team.jpg" alt="The CallInsights team with faculty advisor Dr. David Bean" style="width:100%;display:block;border-radius:18px" />
+      <p class="pz-photo-cap">Left to right: Anshul Kasera, Abdulrahman Al Hattali, Prachi Aswani, Alex Held, and faculty advisor Dr. David Bean.</p>
+    </div>
+
+    <section class="team" style="padding-top:10px">
+      <article class="bio">
+        <div class="photo"><span>PA</span><img src="team/prachi.jpg" alt="Prachi Aswani" onerror="this.remove()" /></div>
+        <div>
+          <h2>Prachi Aswani</h2>
+          <p class="role">Backend · real-data study · causal analysis · Alex Turn Coach · AR and hologram design</p>
+          <p>Prachi is an undergraduate at the University of Utah majoring in Data Science and Information Systems. Prachi is president of the Data Science Club and works as an undergraduate teaching assistant and research assistant, and has worked closely with Select Portfolio Servicing on this capstone.</p>
+          <p>On CallInsights, Prachi built the backend: transcript ingestion and masking, the analytics pipeline and the FastAPI service. Prachi then connected the project to 10,000 real SPS calls and designed how to tell whether a call was resolved, combining SPS's own call summaries and callback records with a 32-billion-parameter language model running on SPS hardware. Prachi discovered the reasons customers call and the behaviors agents use directly from the conversations, and estimated each behavior's causal effect on resolution with double machine learning, re-tested on a later month and checked with a placebo test.</p>
+          <p>Prachi turned those results into Alex's live Turn Coach, the Loan Investigator that shows the exact turn a call went wrong, and the foreclosure-notice guardrail, and designed the hologram, AR and visual system used across the app, the poster and this site.</p>
+          <div class="contact"><a href="mailto:u1479273@utah.edu">u1479273@utah.edu</a></div>
+        </div>
+      </article>
+
+      <article class="bio">
+        <div class="photo"><span>AH</span><img src="team/alex.jpg" alt="Alex Held" onerror="this.remove()" /></div>
+        <div>
+          <h2>Alex Held</h2>
+          <p class="role">Story Dashboards · issue explorer · call drilldown · approach matrix, map, comparison and portfolio</p>
+          <p>Alex is a student at the University of Utah completing the CS 4000 and CS 4500 capstone sequence in the Kahlert School of Computing, on the CallInsights team sponsored by Select Portfolio Servicing.</p>
+          <p>On CallInsights, Alex built the Story Dashboards, the part of the app that servicing leaders use to explore what happens on calls. They start with the issue explorer and call drilldown, where a reader can open any call and see its turns, detected issue, agent behaviors, sentiment and outcome. Four linked views follow: the approach-by-issue effectiveness matrix, the map, the side-by-side comparison of up to four approaches, and the approach portfolio that weighs how often a behavior is used against how much it helps.</p>
+          <p>The defining idea of Alex's work is traceability: every number in these views links back to the transcript lines behind it, so a team lead can move from a pattern across thousands of calls to the exact conversation that shows it. Keeping those views fast and consistent across every issue and approach, while the underlying analysis kept changing, was the hardest part of the work.</p>
+          <div class="contact"><a href="mailto:u1334195@utah.edu">u1334195@utah.edu</a></div>
+        </div>
+      </article>
+
+      <article class="bio">
+        <div class="photo"><span>AK</span><img src="team/anshul.jpg" alt="Anshul Kasera" onerror="this.remove()" /></div>
+        <div>
+          <h2>Anshul Kasera</h2>
+          <p class="role">Hybrid model approaches · Triple Engine · predictive analytics · smart alerts</p>
+          <p>Anshul is a student at the University of Utah completing the CS 4000 and CS 4500 capstone sequence in the Kahlert School of Computing, on the CallInsights team sponsored by Select Portfolio Servicing.</p>
+          <p>On CallInsights, Anshul built the hybrid model approaches that decide what each call is about. A fast machine-learning stage (SVM and logistic-regression models) proposes the most likely issues, and a language model then reranks those candidates using the transcript itself. Anshul benchmarked this hybrid against pure machine-learning and pure language-model methods on the same held-out test set, so the team could choose models on measured accuracy and speed rather than intuition.</p>
+          <p>Anshul also co-built the backend Triple Engine, which connects issues, agent behaviors and outcomes across every call, together with the predictive analytics behind the risk scores and the smart alerts that tell a team when a pattern changes. Making those pieces dependable on real, messy call data, where many calls cover more than one issue, was the main challenge of the work.</p>
+          <div class="contact"><a href="mailto:u1463749@utah.edu">u1463749@utah.edu</a></div>
+        </div>
+      </article>
+
+      <article class="bio">
+        <div class="photo"><span>AA</span><img src="team/abdulrahman.jpg" alt="Abdulrahman Al Hattali" onerror="this.remove()" /></div>
+        <div>
+          <h2>Abdulrahman Al Hattali</h2>
+          <p class="role">AI transparency and governance · Model Approaches · Strategy board · Reports</p>
+          <p>Abdulrahman is a student at the University of Utah completing the CS 4000 and CS 4500 capstone sequence in the Kahlert School of Computing, on the CallInsights team sponsored by Select Portfolio Servicing.</p>
+          <p>On CallInsights, Abdulrahman built the governance and AI-transparency pages. For every insight they show where it came from, what was redacted from the underlying calls and what its limitations are, so a reviewer at SPS can trust a number or challenge it. In a regulated industry like mortgage servicing, that transparency is what makes an AI recommendation usable.</p>
+          <p>Abdulrahman also built the Model Approaches screen that compares every method the team tested on the same unseen calls, the Strategy board where teams turn findings into action plans with owners, hypotheses and deadlines and track them through each stage, and the Reports page that exports a leadership-ready PDF. Together these screens take the project from analysis to action that a servicing organization can follow up on.</p>
+          <div class="contact"><a href="mailto:u1428483@utah.edu">u1428483@utah.edu</a></div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!--FOOT-->
+  <footer class="pz-foot">
+    <div class="pz-stack">
+      <div class="pz-s1"><h5>Frontend</h5><div class="logos"><img src="img/react.png" alt="React" /><img src="img/typescript.png" alt="TypeScript" /><img src="img/vite.png" alt="Vite" /></div></div>
+      <div class="pz-s2"><h5>Backend</h5><div class="logos"><img src="img/python.png" alt="Python" /><img src="img/fastapi.png" alt="FastAPI" /></div></div>
+      <div class="pz-s3"><h5>Local AI</h5><p>MiniLM · RoBERTa sentiment<br />Qwen3-32B on SPS's GPU</p></div>
+      <div class="pz-s4"><h5>Quality</h5><p>25K+ lines of code<br />144 tests · CI on every commit</p></div>
+    </div>
+    <div class="pz-card pz-ack">
+      <h4>Thank you</h4>
+      <p><b>Select Portfolio Servicing</b> for sponsoring us and sharing real call data, and <b>Dr. David Bean</b> (Kahlert School of Computing) for guiding the project.</p>
+      <div class="pz-reach"><img src="img/qr.png" alt="QR code to callinsightsuofu.com" /><div><b>callinsightsuofu.com</b><span>Prachi Aswani · Alex Held · Anshul Kasera · Abdulrahman Al Hattali</span></div></div>
+    </div>
+  </footer>
+  <p class="pz-copy">CallInsights · CS 4500 Capstone · Kahlert School of Computing, University of Utah · Fall 2026</p>
+  <!--/FOOT-->
+  <script>
+    var here = location.pathname.split("/").pop() || "index.html";
+    document.querySelectorAll(".pz-band nav a").forEach(function (a) { if (a.getAttribute("href") === here) a.classList.add("on"); });
+  </script>
+</body>
+</html>

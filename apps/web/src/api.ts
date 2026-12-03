@@ -51,6 +51,13 @@ export const api = {
   coachRecommend: (turns: import("./coachTypes").CoachTurn[], label: import("./coachTypes").CoachLabel) =>
     request<import("./coachTypes").CoachRecommendation>("/sps-coach/recommend", { method: "POST", body: JSON.stringify({ turns, label }) }),
   getSpsStudy: () => request<import("./spsStudyTypes").SpsStudy>("/sps-study"),
+  getModelApproaches: () => request<import("./investigatorTypes").ModelApproachesReport>("/model-approaches"),
+  getInvestigatorSummary: () => request<import("./investigatorTypes").InvestigatorSummary>("/loan-investigator/summary"),
+  getInvestigatorCall: (callId: string) => request<import("./investigatorTypes").InvestigatorCall>(`/loan-investigator/calls/${encodeURIComponent(callId)}`),
+  getInvestigatorLoan: (loanId: string) =>
+    request<{ loan_id: string; calls: import("./investigatorTypes").InvestigatorCallCard[] }>(`/loan-investigator/loans/${encodeURIComponent(loanId)}`),
+  getRandomInvestigatorCall: (unresolvedOnly: boolean) =>
+    request<{ call_id: string; loan_id: string }>(`/loan-investigator/random?unresolved_only=${unresolvedOnly}`),
   getSolutions: () => request<import("./solutionTypes").DiscoveryReport>("/solutions"),
   getScriptExperiments: () => request<{ experiments: import("./solutionTypes").ScriptExperiment[] }>("/script-experiments"),
   createScriptExperiment: (issue_slug: string) => request<import("./solutionTypes").ScriptExperiment>("/script-experiments", { method: "POST", body: JSON.stringify({ issue_slug }) }),

@@ -1,6 +1,10 @@
 import { Activity as ReactActivity, startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowRight, BrainCircuit, FileDown, GitBranchPlus, Menu, Pencil, RefreshCw, ShieldCheck, Sparkles, Target, X } from "lucide-react";
+import {
+  Activity, ArrowRight, Bot, BrainCircuit, ClipboardList, FileDown, FileText, GitBranchPlus, GitCompareArrows, Glasses, Grid3x3,
+  LayoutDashboard, Layers, Lightbulb, ListTree, MessageSquareText, MessagesSquare, Mic, Pencil, Phone, PhoneCall, RefreshCw,
+  SearchCheck, Share2, ShieldCheck, Sparkles, Target, X,
+} from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "./api";
 import { pageFromPath, pathFromPage, type PageKey } from "./navigation";
@@ -21,6 +25,9 @@ import ApproachPortfolioPage from "./pages/ApproachPortfolioPage";
 import ResultsPage from "./pages/ResultsPage";
 import SolutionStoryPage from "./pages/SolutionStoryPage";
 import { UiDesignLabPage } from "./pages/UiDesignLabPage";
+import { LoanInvestigatorPage } from "./pages/LoanInvestigatorPage";
+import { TalkToAlexPage } from "./pages/TalkToAlexPage";
+import { StoryHome } from "./components/StoryHome";
 import type { CallCard, StrategyCreateInput, StrategyRecord, WorkspacePayload } from "./types";
 import { compareCallRecency } from "./utils";
 
@@ -38,14 +45,7 @@ interface StrategyEditForm {
 const STAGE_ORDER = ["Proposed", "Accepted", "In Progress", "Evaluating", "Closed"];
 const CALLS_PER_PAGE = 14;
 const KPI_OPTIONS = ["AHT", "FCR", "Repeat Calls", "Escalation Rate", "Sentiment"];
-const OUTCOME_COLORS = ["#69d2ff", "#8ce99a", "#ffc96c", "#ff8d72", "#b7a1ff"];
-const TONE_COLORS: Record<string, string> = {
-  neutral: "var(--accent)",
-  info: "var(--accent-alt)",
-  risk: "var(--risk)",
-  stable: "var(--success)",
-  warning: "var(--warn)",
-};
+const OUTCOME_COLORS = ["#2f6fd8", "#11999f", "#7b55d9", "#c2417f", "#a83db8"];
 
 function formatStrategyDate(value: string) {
   const date = new Date(value.includes("T") ? value : `${value}T00:00:00`);
@@ -164,7 +164,7 @@ const PAGE_META: Record<PageKey, { title: string; description: string }> = {
     description: "Review representative calls, transcript details, and signal extraction for specific interactions.",
   },
   solutions: {
-    title: "Story → Solution",
+    title: "What Works",
     description: "Compare response behaviors within an issue cluster, inspect evidence, and turn promising signals into a valid test.",
   },
   strategies: {
@@ -176,7 +176,7 @@ const PAGE_META: Record<PageKey, { title: string; description: string }> = {
     description: "See refresh status, control checks, and the operating health of the analytics workflow.",
   },
   "model-approaches": {
-    title: "Model Approaches",
+    title: "Models",
     description: "Compare topic-mapping and agent-approach extraction methods on the same frozen benchmark.",
   },
   "ask-ci": {
@@ -219,36 +219,56 @@ const PAGE_META: Record<PageKey, { title: string; description: string }> = {
     title: "Reports",
     description: "Leadership-ready export package with totals, highlights, and issue-level reporting.",
   },
+  investigator: {
+    title: "Loan Investigator",
+    description: "Pick any loan: see the turn the call derailed, why, and how accurate the scores are.",
+  },
+  "alex-talk": {
+    title: "Talk to Alex",
+    description: "Ask Alex out loud. Alex answers from 10,000 real calls and shows the evidence.",
+  },
 };
 
-const NAV_ITEMS: Array<[PageKey, string]> = [
-  ["overview", "Overview"],
-  ["results", "Issue Deep Dive"],
-  ["compare-approaches", "Compare approaches"],
-  ["approach-matrix", "Approach Effectiveness Matrix"],
-  ["approach-portfolio", "Approach Portfolio"],
-  ["issues", "Issues"],
-  ["calls", "Calls"],
-  ["solutions", "Story → Solution"],
-  ["strategies", "Action Plans"],
-  ["learning", "Monitoring"],
-  ["model-approaches", "Model Approaches"],
-  ["ask-ci", "Ask CI"],
-  ["live-command", "Live Command"],
-  ["alex-agent", "Alex Voice Agent"],
-  ["alex-coach", "Alex Turn Coach"],
-  ["simulator", "Call Simulator"],
-  ["knowledge-graph", "Knowledge Graph"],
-  ["governance", "Governance"],
-  ["reports", "Reports"],
+/* Navigation is organised like a product, by what the user is doing. Every dashboard stays; the design lab and
+   war-room pages are hidden from the menu but still open by URL. */
+type StoryStep = { key: string; label: string; pages: Array<[PageKey, string, string]> };
+const STORY: StoryStep[] = [
+  { key: "home", label: "", pages: [["overview", "Home", ""]] },
+  {
+    key: "calls", label: "Calls & loans",
+    pages: [["investigator", "Loan Investigator", ""], ["calls", "Calls", ""], ["issues", "Issues", ""]],
+  },
+  {
+    key: "alex", label: "Alex",
+    pages: [["alex-talk", "Talk to Alex", ""], ["alex-coach", "Turn Coach", ""], ["alex-agent", "Voice Agent", ""], ["simulator", "Call Simulator", ""], ["field", "AR Field Mode", ""]],
+  },
+  {
+    key: "insights", label: "Insights",
+    pages: [["results", "Issue Deep Dive", ""], ["approach-matrix", "Effectiveness Matrix", ""], ["compare-approaches", "Compare", ""], ["approach-portfolio", "Portfolio", ""], ["knowledge-graph", "Knowledge Graph", ""], ["ask-ci", "Ask CI", ""]],
+  },
+  {
+    key: "playbook", label: "Playbook",
+    pages: [["solutions", "What Works", ""], ["strategies", "Action Plans", ""], ["reports", "Reports", ""]],
+  },
+  {
+    key: "admin", label: "Admin",
+    pages: [["model-approaches", "Models", ""], ["governance", "Governance", ""], ["learning", "Monitoring", ""]],
+  },
 ];
+const NEW_PAGES = new Set<PageKey>(["investigator", "alex-talk"]);
+const PAGE_ICONS: Partial<Record<PageKey, typeof LayoutDashboard>> = {
+  overview: LayoutDashboard, issues: ListTree, calls: PhoneCall, governance: ShieldCheck, learning: Activity,
+  investigator: SearchCheck, results: Layers, "approach-matrix": Grid3x3, "compare-approaches": GitCompareArrows,
+  "approach-portfolio": Target, "knowledge-graph": Share2, "model-approaches": BrainCircuit, solutions: Lightbulb,
+  strategies: ClipboardList, reports: FileText, "alex-talk": Mic, "alex-coach": MessageSquareText, "alex-agent": Bot,
+  simulator: Phone, "ask-ci": MessagesSquare, field: Glasses,
+};
+const stepForPage = (page: PageKey) => STORY.find((step) => step.pages.some(([key]) => key === page)) ?? STORY[0];
 
 function App() {
   const queryClient = useQueryClient();
-  const [theme, setTheme] = useState<ThemeMode>(() => {
-    const stored = window.localStorage.getItem("ci-theme");
-    return stored === "light" || stored === "dark" ? stored : "light";
-  });
+  // The poster style is light-only; the old dark theme is retired.
+  const [theme] = useState<ThemeMode>("light");
   const [page, setPage] = useState<PageKey>(() => pageFromPath(window.location.pathname));
   const [navigationOpen, setNavigationOpen] = useState(false);
   const navigationToggleRef = useRef<HTMLButtonElement>(null);
@@ -653,116 +673,60 @@ function App() {
   }
 
   const pageMeta = PAGE_META[page];
-  const openActionPlans = workspace.strategy_board.strategies.filter((item) => item.status !== "Closed").length;
-  const topIssue = dashboard.issues[0] ?? null;
-  const dailyBrief = dashboard.overview.daily_brief.slice(0, 3);
-  const generatedAt = workspace.governance.generated_at || workspace.reports.generated_at;
+  const currentStep = stepForPage(page);
+  const realData = dashboard.calls.length > 1000;
 
   return (
-    <div className="dashboard-shell">
-      <div className="dashboard-glow dashboard-glow-one" />
-      <div className="dashboard-glow dashboard-glow-two" />
-      <aside className="dashboard-sidebar" onKeyDown={(event) => {
-        if (event.key === "Escape" && navigationOpen) {
-          setNavigationOpen(false);
-          navigationToggleRef.current?.focus();
-        }
-      }}>
-        <div className="brand-block">
-          <h1>
-            <img className="brand-logo" src={`${import.meta.env.BASE_URL}call-insights-logo.svg`} alt="" width="32" height="32" />
-            Call Insights
-          </h1>
-          <button
-            ref={navigationToggleRef}
-            type="button"
-            className="ghost-button navigation-toggle"
-            aria-expanded={navigationOpen}
-            aria-controls="workspace-navigation"
-            onClick={() => setNavigationOpen(!navigationOpen)}
-          >
-            {navigationOpen ? <X size={18} /> : <Menu size={18} />}
-            {navigationOpen ? "Close menu" : "Menu"}
-          </button>
-        </div>
-        <div id="workspace-navigation" className={`sidebar-navigation ${navigationOpen ? "is-open" : ""}`}>
-          <nav className="dashboard-nav" aria-label="Main navigation">
-            {NAV_ITEMS.map(([key, label]) => (
-              <button key={key} type="button" className={`nav-card ${page === key ? "active" : ""}`} onClick={() => {
-                navigate(key);
-                setNavigationOpen(false);
-                if (navigationToggleRef.current?.offsetParent) navigationToggleRef.current.focus();
-              }} aria-current={page === key ? "page" : undefined}>
-                <strong>{label}</strong>
-              </button>
-            ))}
-          </nav>
-          <div className="sidebar-footer">
-            <div className="sidebar-summary">
-              <div className="sidebar-summary-row">
-                <span>Top issue</span>
-                <strong>{topIssue?.issue ?? "n/a"}</strong>
-              </div>
-              <div className="sidebar-summary-row">
-                <span>Open action plans</span>
-                <strong>{openActionPlans}</strong>
-              </div>
-              <div className="sidebar-summary-row">
-                <span>Last refresh</span>
-                <strong><time dateTime={generatedAt} title={generatedAt}>{new Date(generatedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time></strong>
-              </div>
+    <div className="ci-shell">
+      <aside className="ci-sidebar" aria-label="Main navigation">
+        <button type="button" className="ci-brand" onClick={() => navigate("overview")} aria-label="CallInsights home">
+          <img src="/brand/callinsights_light.png" alt="" />
+          <span>CallInsights</span>
+        </button>
+        <nav className="ci-nav">
+          {STORY.map((step) => (
+            <div key={step.key} className={`ci-nav-group ${step.key === currentStep.key ? "current" : ""}`}>
+              {step.label ? <p className="ci-nav-step">{step.label}</p> : null}
+              {step.pages.map(([key, label]) => {
+                const Icon = PAGE_ICONS[key] ?? LayoutDashboard;
+                return (
+                  <button key={key} type="button" className={`ci-nav-item ${page === key ? "active" : ""}`}
+                    onClick={() => navigate(key)} aria-current={page === key ? "page" : undefined}>
+                    <Icon size={17} />
+                    <span>{label}</span>
+                    {NEW_PAGES.has(key) ? <em>New</em> : null}
+                  </button>
+                );
+              })}
             </div>
-            <div className="sidebar-controls">
-              <button type="button" className="ghost-button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "Switch to light" : "Switch to dark"}</button>
-            </div>
-          </div>
+          ))}
+        </nav>
+        <div className={`ci-sidebar-foot ${realData ? "" : "demo"}`}>
+          <ShieldCheck size={15} />
+          <span>{realData ? <>Real SPS data<br /><small>{dashboard.calls.length.toLocaleString()} calls · masked</small></> : "Demo corpus"}</span>
         </div>
       </aside>
-      <main className={`dashboard-main ${["results", "compare-approaches", "approach-matrix", "approach-portfolio"].includes(page) ? "results-main" : ""}`}>
-        <section className="workspace-header">
-          <div className="workspace-heading">
-            <h2>{pageMeta.title}</h2>
-            <p>{pageMeta.description}</p>
-          </div>
-          <div className="workspace-actions">
-            <button type="button" className="ghost-button" disabled={syncing} onClick={() => void refreshWorkspace("refresh")}><RefreshCw size={16} /> Refresh view</button>
-            <button type="button" className="ghost-button" disabled={syncing} onClick={() => void refreshWorkspace("rerun")}><Sparkles size={16} /> Update analysis</button>
-            <button type="button" className="ghost-button" disabled={syncing} onClick={() => void refreshWorkspace("recalibrate")}><GitBranchPlus size={16} /> Refresh trends</button>
-            <button type="button" className="primary-button" disabled={syncing} onClick={() => void handleExport()}><FileDown size={16} /> Export summary</button>
-          </div>
-        </section>
+      <header className="ci-appbar">
+        <div className="ci-appbar-title">
+          <p>{currentStep.label || "CallInsights"}</p>
+          <h1>{pageMeta.title}</h1>
+        </div>
+        <div className="ci-appbar-actions">
+          {["overview", "issues", "calls", "strategies", "learning", "reports"].includes(page) ? (
+            <>
+              <button type="button" className="ghost-button" disabled={syncing} onClick={() => void refreshWorkspace("refresh")} title="Reload the dashboards"><RefreshCw size={16} /> Refresh</button>
+              <button type="button" className="ghost-button" disabled={syncing} onClick={() => void refreshWorkspace("rerun")} title="Rebuild every dashboard from the study data"><Sparkles size={16} /> Rebuild</button>
+            </>
+          ) : null}
+          <button type="button" className="primary-button" disabled={syncing} onClick={() => void handleExport()}><FileDown size={16} /> Export</button>
+        </div>
+      </header>
+      <main className={`ci-main dashboard-main ${["results", "compare-approaches", "approach-matrix", "approach-portfolio"].includes(page) ? "results-main" : ""}`}>
         {page === "overview" ? (
-          <section className="hero-panel overview-hero">
-            <div className="hero-copy">
-              <h2>See what customers are calling about, which responses are working, and where teams need support.</h2>
-              <p>This dashboard brings together call drivers, resolution results, sentiment movement, and active action plans for servicing leadership.</p>
-              <div className="hero-briefs">
-                {dailyBrief.map((item) => (
-                  <div className="brief-pill" key={item}><ArrowRight size={14} /><span>{item}</span></div>
-                ))}
-              </div>
-            </div>
-            <div className="hero-side">
-              <div className="hero-metrics">
-                {dashboard.overview.metrics.map((metric) => (
-                  <article className="metric-card" key={metric.label}>
-                    <span>{metric.label}</span>
-                    <strong style={{ color: TONE_COLORS[metric.tone] ?? undefined }}>{formatMetricValue(metric.value)}</strong>
-                  </article>
-                ))}
-              </div>
-              <div className="hero-focus-card">
-                <p className="section-kicker">Management Focus</p>
-                <h3>{topIssue?.issue ?? "No dominant issue loaded"}</h3>
-                <p>{topIssue?.summary ?? "Refresh the workspace to load issue detail."}</p>
-                <div className="focus-meta">
-                  <span>{topIssue?.count ?? 0} calls</span>
-                  <span>{openActionPlans} open action plans</span>
-                </div>
-              </div>
-            </div>
-          </section>
-        ) : null}
+          <StoryHome dashboard={dashboard} onNavigate={navigate} />
+        ) : (
+          <p className="ci-page-desc">{pageMeta.description}</p>
+        )}
         {message ? <div className="flash-banner success">{message}</div> : null}
         {error ? <div className="flash-banner error">{error}</div> : null}
         <ApproachViewLinks currentPage={page} onNavigate={navigate} />
@@ -1315,6 +1279,8 @@ function App() {
           />
         ) : null}
 
+        {page === "investigator" ? <LoanInvestigatorPage /> : null}
+        {page === "alex-talk" ? <TalkToAlexPage calls={dashboard.calls} /> : null}
         {page === "alex-agent" ? <AlexVoiceAgentPage workspace={workspace} onOpenCall={openCall} /> : null}
         {page === "alex-coach" ? <AlexTurnCoachPage /> : null}
         {page === "simulator" ? <CallSimulatorPage /> : null}
@@ -1533,10 +1499,6 @@ function App() {
 
 function compactLabel(value: string) {
   return value.length > 18 ? `${value.slice(0, 18)}…` : value;
-}
-
-function formatMetricValue(value: string | number) {
-  return typeof value === "number" ? (Number.isInteger(value) ? value.toLocaleString() : value.toFixed(3)) : value;
 }
 
 const tooltipStyle = {

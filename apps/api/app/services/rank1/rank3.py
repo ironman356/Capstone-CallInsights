@@ -13,7 +13,9 @@ def predict_risk(transcript_text: str) -> dict:
 
 
 def recommend_strategy(call: dict) -> dict:
-    risk = predict_risk(call["transcript_text"])
+    from app.services.sps.study_workspace import transcript_text
+
+    risk = predict_risk(transcript_text(call))
     behavior = call.get("behaviors", ["offered next steps"])[0]
     return {"issue": call.get("issue"), "recommendation": f"Coach agents to reinforce {behavior} and provide a clear next step.", "risk": risk, "evidence_call_ids": [call["call_id"]]}
 

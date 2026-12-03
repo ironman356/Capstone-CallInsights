@@ -135,6 +135,16 @@ const PAGE_GUIDES: Record<PageKey, { title: string; summary: string; highlights:
     summary: "Packages leadership highlights, totals, and issue-level export details.",
     highlights: ["Report totals", "Highlights", "Issue table", "Export package"],
   },
+  investigator: {
+    title: "Loan Investigator",
+    summary: "Pick any loan to see the chance of resolution after every turn, the turn the call derailed, and why.",
+    highlights: ["Top 100 derailed calls", "Risk by turn", "Causes with causal effects", "Accuracy and calibration"],
+  },
+  "alex-talk": {
+    title: "Talk to Alex",
+    summary: "Ask Alex out loud; Alex answers from the real-call results and shows the evidence on request.",
+    highlights: ["Voice in and out", "Floating insight", "Evidence on request", "Guardrails and handoff"],
+  },
 };
 
 const STARTER_QUESTIONS = [
