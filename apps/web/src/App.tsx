@@ -6,7 +6,7 @@ import {
   SearchCheck, Share2, ShieldCheck, Sparkles, Target, X,
 } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { api } from "./api";
+import { api, isPublicDemo } from "./api";
 import { pageFromPath, pathFromPage, type PageKey } from "./navigation";
 import AdminAiGovernancePage from "./pages/AdminAiGovernancePage";
 import AskCiPage from "./pages/AskCiPage";
@@ -256,6 +256,7 @@ const STORY: StoryStep[] = [
   },
 ];
 const NEW_PAGES = new Set<PageKey>(["investigator", "alex-talk"]);
+const SPS_ONLY_PAGES = new Set<PageKey>(["investigator", "alex-talk", "alex-coach", "model-approaches"]);
 const PAGE_ICONS: Partial<Record<PageKey, typeof LayoutDashboard>> = {
   overview: LayoutDashboard, issues: ListTree, calls: PhoneCall, governance: ShieldCheck, learning: Activity,
   investigator: SearchCheck, results: Layers, "approach-matrix": Grid3x3, "compare-approaches": GitCompareArrows,
@@ -680,7 +681,7 @@ function App() {
     <div className="ci-shell">
       <aside className="ci-sidebar" aria-label="Main navigation">
         <button type="button" className="ci-brand" onClick={() => navigate("overview")} aria-label="CallInsights home">
-          <img src="/brand/callinsights_light.png" alt="" />
+          <img src={`${import.meta.env.BASE_URL}brand/callinsights_light.png`} alt="" />
           <span>CallInsights</span>
         </button>
         <nav className="ci-nav">
@@ -688,6 +689,7 @@ function App() {
             <div key={step.key} className={`ci-nav-group ${step.key === currentStep.key ? "current" : ""}`}>
               {step.label ? <p className="ci-nav-step">{step.label}</p> : null}
               {step.pages.map(([key, label]) => {
+                if (isPublicDemo && SPS_ONLY_PAGES.has(key)) return null;
                 const Icon = PAGE_ICONS[key] ?? LayoutDashboard;
                 return (
                   <button key={key} type="button" className={`ci-nav-item ${page === key ? "active" : ""}`}
@@ -715,15 +717,16 @@ function App() {
           {["overview", "issues", "calls", "strategies", "learning", "reports"].includes(page) ? (
             <>
               <button type="button" className="ghost-button" disabled={syncing} onClick={() => void refreshWorkspace("refresh")} title="Reload the dashboards"><RefreshCw size={16} /> Refresh</button>
-              <button type="button" className="ghost-button" disabled={syncing} onClick={() => void refreshWorkspace("rerun")} title="Rebuild every dashboard from the study data"><Sparkles size={16} /> Rebuild</button>
+              {isPublicDemo ? null : <button type="button" className="ghost-button" disabled={syncing} onClick={() => void refreshWorkspace("rerun")} title="Rebuild every dashboard from the study data"><Sparkles size={16} /> Rebuild</button>}
             </>
           ) : null}
           <button type="button" className="primary-button" disabled={syncing} onClick={() => void handleExport()}><FileDown size={16} /> Export</button>
         </div>
       </header>
       <main className={`ci-main dashboard-main ${["results", "compare-approaches", "approach-matrix", "approach-portfolio"].includes(page) ? "results-main" : ""}`}>
+        {isPublicDemo && page !== "overview" ? <p className="ci-page-desc"><a href="/">CallInsights project site</a> · Public demo with synthetic calls</p> : null}
         {page === "overview" ? (
-          <StoryHome dashboard={dashboard} onNavigate={navigate} />
+          <StoryHome dashboard={dashboard} onNavigate={navigate} realData={realData} />
         ) : (
           <p className="ci-page-desc">{pageMeta.description}</p>
         )}

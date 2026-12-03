@@ -199,16 +199,22 @@ h3, h4 { font-weight: 600; }
 /* ---------- home dashboard ---------- */
 .ci-home { display: grid; gap: 18px; }
 .ci-home-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ci-home.public-demo .ci-home-head { align-items: center; row-gap: 8px; }
+.ci-home-greeting { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px clamp(24px, 3vw, 40px); }
 .ci-home-head h2 { margin: 0; font-size: 26px; }
 .ci-home-head p { margin: 4px 0 0; color: var(--gray); }
 .ci-quick { display: flex; flex-wrap: wrap; gap: 8px; }
 .ci-quick button { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; font-size: 14px; }
 .ci-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.ci-home.public-demo .ci-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ci-tile { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; }
 .ci-tile span { display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gray); }
 .ci-tile strong { display: block; margin: 6px 0 2px; font-family: var(--font-display); font-size: 28px; font-weight: 600; letter-spacing: -0.03em; }
 .ci-tile small { color: var(--gray); font-size: 12px; }
 .ci-home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@media (min-width: 1201px) {
+  .ci-home.public-demo .ci-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .ci-widget { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; }
 .ci-widget header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .ci-widget h3 { margin: 0; font-size: 16px; }

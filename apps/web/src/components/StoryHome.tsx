@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Mic, MessageSquareText, PhoneCall, SearchCheck, ShieldAlert } from "lucide-react";
-import { api } from "../api";
+import { api, isPublicDemo } from "../api";
 import type { PageKey } from "../navigation";
 import type { WorkspacePayload } from "../types";
 
-type Props = { dashboard: WorkspacePayload["dashboard"]; onNavigate: (page: PageKey) => void };
+type Props = { dashboard: WorkspacePayload["dashboard"]; onNavigate: (page: PageKey) => void; realData: boolean };
 
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? "–" : `${Math.round(v * 100)}%`);
 
@@ -14,8 +14,8 @@ function greeting() {
 }
 
 /* App home: quick actions, key numbers and the work queue, all read from the data the app is running on. */
-export function StoryHome({ dashboard, onNavigate }: Props) {
-  const investigator = useQuery({ queryKey: ["investigator-summary"], queryFn: api.getInvestigatorSummary, staleTime: Infinity, retry: false });
+export function StoryHome({ dashboard, onNavigate, realData }: Props) {
+  const investigator = useQuery({ queryKey: ["investigator-summary"], queryFn: api.getInvestigatorSummary, staleTime: Infinity, retry: false, enabled: !isPublicDemo });
   const calls = dashboard.calls;
   const resolvedShare = calls.length ? calls.filter((c) => c.outcome === "resolved").length / calls.length : null;
   const issues = dashboard.issues.filter((i) => i.issue !== "Other");
@@ -23,24 +23,40 @@ export function StoryHome({ dashboard, onNavigate }: Props) {
   const summary = investigator.data;
 
   const tiles = [
-    { label: "Calls analysed", value: calls.length.toLocaleString(), note: "Masked SPS calls, Jan–Mar 2026" },
-    { label: "Resolved", value: pct(resolvedShare), note: "In-call and no same-issue callback in 7 days" },
+    { label: "Calls analysed", value: calls.length.toLocaleString(), note: realData ? "Masked SPS calls, Jan–Mar 2026" : "Synthetic mortgage-servicing calls" },
+    { label: "Resolved", value: pct(resolvedShare), note: realData ? "In-call and no same-issue callback in 7 days" : "Classified from sample transcripts" },
     { label: "Issues · behaviors", value: `${issues.length} · ${behaviors}`, note: "Discovered from the calls" },
-    { label: "Risk model accuracy", value: summary ? pct(summary.metrics.accuracy) : "–", note: "On unseen March calls" },
-    { label: "Compliance flags", value: summary ? String(summary.compliance_flags) : "–", note: "Assistance offered before asked" },
+    ...(!isPublicDemo ? [
+      { label: "Risk model accuracy", value: summary ? pct(summary.metrics.accuracy) : "–", note: "On unseen March calls" },
+      { label: "Compliance flags", value: summary ? String(summary.compliance_flags) : "–", note: "Assistance offered before asked" },
+    ] : []),
   ];
 
   return (
-    <div className="ci-home">
+    <div className={`ci-home${isPublicDemo ? " public-demo" : ""}`}>
       <section className="ci-home-head">
-        <div>
-          <h2>{greeting()}</h2>
-          <p>Here is what is happening across your calls.</p>
+        <div className={isPublicDemo ? "ci-home-greeting" : undefined}>
+          <div>
+            <h2>{greeting()}</h2>
+            <p>Here is what is happening across your calls.</p>
+          </div>
+          {isPublicDemo ? (
+            <div>
+              <a className="ci-link" href="/">Project site</a>
+              <p>About · Tutorial · Team</p>
+            </div>
+          ) : null}
         </div>
         <div className="ci-quick">
-          <button type="button" className="primary-button" onClick={() => onNavigate("alex-talk")}><Mic size={16} /> Talk to Alex</button>
-          <button type="button" className="ghost-button" onClick={() => onNavigate("investigator")}><SearchCheck size={16} /> Investigate a loan</button>
-          <button type="button" className="ghost-button" onClick={() => onNavigate("alex-coach")}><MessageSquareText size={16} /> Coach a live call</button>
+          {isPublicDemo ? (
+            <button type="button" className="primary-button" onClick={() => onNavigate("calls")}><SearchCheck size={16} /> Explore sample calls</button>
+          ) : (
+            <>
+              <button type="button" className="primary-button" onClick={() => onNavigate("alex-talk")}><Mic size={16} /> Talk to Alex</button>
+              <button type="button" className="ghost-button" onClick={() => onNavigate("investigator")}><SearchCheck size={16} /> Investigate a loan</button>
+              <button type="button" className="ghost-button" onClick={() => onNavigate("alex-coach")}><MessageSquareText size={16} /> Coach a live call</button>
+            </>
+          )}
         </div>
       </section>
 
@@ -55,7 +71,7 @@ export function StoryHome({ dashboard, onNavigate }: Props) {
       </section>
 
       <div className="ci-home-grid">
-        <section className="ci-widget">
+        {!isPublicDemo ? <section className="ci-widget">
           <header><h3>Calls that derailed</h3><button type="button" className="ci-link" onClick={() => onNavigate("investigator")}>Open investigator <ArrowRight size={14} /></button></header>
           {summary ? (
             <ul className="ci-rows">
@@ -70,7 +86,7 @@ export function StoryHome({ dashboard, onNavigate }: Props) {
               ))}
             </ul>
           ) : <p className="ci-muted">Scores load from the real-data study on the SPS laptop.</p>}
-        </section>
+        </section> : null}
 
         <section className="ci-widget">
           <header><h3>Top issues</h3><button type="button" className="ci-link" onClick={() => onNavigate("issues")}>All issues <ArrowRight size={14} /></button></header>
@@ -92,12 +108,12 @@ export function StoryHome({ dashboard, onNavigate }: Props) {
         </section>
 
         <section className="ci-widget ci-alex-widget">
-          <img src="/brand/alex_bust.jpg" alt="Alex, the AI voice agent" />
+          <img src={`${import.meta.env.BASE_URL}brand/alex_bust.jpg`} alt="Alex, the AI voice agent" />
           <div>
             <h3>Alex is ready</h3>
-            <p>Ask a question out loud, get the approach that resolves calls like it, and see the evidence.</p>
+            <p>{isPublicDemo ? "Try a sample conversation and see how CallInsights scores the outcome." : "Ask a question out loud, get the approach that resolves calls like it, and see the evidence."}</p>
             <div className="ci-quick">
-              <button type="button" className="primary-button" onClick={() => onNavigate("alex-talk")}><Mic size={16} /> Talk to Alex</button>
+              {isPublicDemo ? null : <button type="button" className="primary-button" onClick={() => onNavigate("alex-talk")}><Mic size={16} /> Talk to Alex</button>}
               <button type="button" className="ghost-button" onClick={() => onNavigate("simulator")}><PhoneCall size={16} /> Simulate a call</button>
             </div>
           </div>

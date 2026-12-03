@@ -11,6 +11,7 @@ import type {
 import type { Annotation, InsightAlert, KnowledgeGraph, SimulationResult, VoiceIntake } from "./insightTypes";
 
 const API_ROOT = import.meta.env.VITE_API_ROOT ?? "/api/rank1";
+export const isPublicDemo = import.meta.env.VITE_PUBLIC_DEMO === "true";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_ROOT}${path}`, {
@@ -22,6 +23,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 
   if (!response.ok) {
+    if (isPublicDemo && response.status === 403) {
+      throw new Error("Changes cannot be saved in the public demo.");
+    }
     const text = await response.text();
     throw new Error(text || `Request failed with ${response.status}`);
   }

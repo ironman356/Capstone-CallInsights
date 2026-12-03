@@ -158,7 +158,7 @@ export function TalkToAlexPage({ calls }: { calls: CallCard[] }) {
               <mask id="ta-m"><rect x="150" y="78" width="580" height="762" fill="url(#ta-fade)" /></mask>
             </defs>
             <path d="M70 120 Q440 50 810 120 L650 840 L230 840 Z" fill="url(#ta-f)" />
-            <g clipPath="url(#ta-c)"><image href="/brand/alex_bust.jpg" x="150" y="78" width="580" height="762" preserveAspectRatio="xMidYMid slice" mask="url(#ta-m)" className={speaking ? "alex-speaking" : ""} /></g>
+            <g clipPath="url(#ta-c)"><image href={`${import.meta.env.BASE_URL}brand/alex_bust.jpg`} x="150" y="78" width="580" height="762" preserveAspectRatio="xMidYMid slice" mask="url(#ta-m)" className={speaking ? "alex-speaking" : ""} /></g>
             <path d="M70 120 Q440 50 810 120 Q440 175 70 120 Z" fill="#fff" fillOpacity="0.55" stroke="url(#ta-g)" strokeWidth="6" />
             <path d="M70 120 Q440 50 810 120 L650 840 L230 840 Z" fill="none" stroke="url(#ta-g)" strokeWidth="12" strokeLinejoin="round" />
             <rect x="170" y="858" width="540" height="64" rx="20" fill="#fff" stroke="url(#ta-g)" strokeWidth="6" />
