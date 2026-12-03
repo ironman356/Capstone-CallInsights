@@ -1,7 +1,7 @@
 import { Activity as ReactActivity, startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Activity, ArrowRight, Bot, BrainCircuit, ClipboardList, FileDown, FileText, GitBranchPlus, GitCompareArrows, Glasses, Grid3x3,
+  Activity, ArrowRight, Bot, BrainCircuit, ClipboardList, FileDown, FileText, GitBranchPlus, GitCompareArrows, Glasses, Globe, Grid3x3,
   LayoutDashboard, Layers, Lightbulb, ListTree, MessageSquareText, MessagesSquare, Mic, Pencil, Phone, PhoneCall, RefreshCw,
   SearchCheck, Share2, ShieldCheck, Sparkles, Target, X,
 } from "lucide-react";
@@ -695,6 +695,12 @@ function App() {
                   </button>
                 );
               })}
+              {isPublicDemo && step.key === "home" ? (
+                <a className="ci-nav-item" href="/">
+                  <Globe size={17} />
+                  <span>Project site</span>
+                </a>
+              ) : null}
             </div>
           ))}
         </nav>
@@ -719,7 +725,6 @@ function App() {
         </div>
       </header>
       <main className={`ci-main dashboard-main ${["results", "compare-approaches", "approach-matrix", "approach-portfolio"].includes(page) ? "results-main" : ""}`}>
-        {isPublicDemo && page !== "overview" ? <p className="ci-page-desc"><a href="/">CallInsights project site</a> · Public demo with synthetic calls</p> : null}
         {page === "overview" ? (
           <StoryHome dashboard={dashboard} onNavigate={navigate} realData={realData} />
         ) : (
