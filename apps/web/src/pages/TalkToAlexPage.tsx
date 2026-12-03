@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Hand, Mic, MicOff, PhoneForwarded, ShieldAlert, Square, Volume2 } from "lucide-react";
-import { api } from "../api";
+import { api, isPublicDemo } from "../api";
 import AlexGestureCamera from "../components/AlexGestureCamera";
 import type { CoachRecommendation } from "../coachTypes";
 import type { CallCard } from "../types";
@@ -74,7 +74,7 @@ export function TalkToAlexPage({ calls }: { calls: CallCard[] }) {
 
   function voiceCommand(text: string): boolean {
     const t = text.toLowerCase();
-    if (/\b(show|open) (the )?evidence\b/.test(t)) { setShowEvidence(true); say("Here are the calls behind that number."); return true; }
+    if (/\b(show|open) (the )?evidence\b/.test(t)) { setShowEvidence(true); say(isPublicDemo || insight?.demo ? "This demo uses illustrative responses." : "Here are the calls behind that number."); return true; }
     if (/^\s*(stop|pause|quiet)\b/.test(t)) { stopAll(); return true; }
     if (/\bcompare\b/.test(t) && insight) { setCompareB((v) => !v); return true; }
     return false;
@@ -92,7 +92,7 @@ export function TalkToAlexPage({ calls }: { calls: CallCard[] }) {
         const handoff = HANDOFF.test(q);
         const answer = handoff
           ? "This is a simulated handoff. In a real deployment, a supervisor would receive the call context."
-          : `This is a local demonstration. For ${rec.detected_issues[0]?.name.toLowerCase() ?? "this question"}, an illustrative next step is to clarify the request and explain the next action. ${rec.suggested_line ?? ""}`;
+          : `For ${rec.detected_issues[0]?.name.toLowerCase() ?? "this question"}, an illustrative next step is to clarify the request and explain the next action. ${rec.suggested_line ?? ""}`;
         setInsight({ demo: true, issue: rec.detected_issues[0]?.name ?? "Demo",
           a: { name: "Clarify the issue and explain the next step", rate: null, n: 0 },
           b: { name: "Leave the next step unclear", rate: null, n: 0 },
@@ -173,7 +173,7 @@ export function TalkToAlexPage({ calls }: { calls: CallCard[] }) {
               <mask id="ta-m"><rect x="150" y="78" width="580" height="762" fill="url(#ta-fade)" /></mask>
             </defs>
             <path d="M70 120 Q440 50 810 120 L650 840 L230 840 Z" fill="url(#ta-f)" />
-            <g clipPath="url(#ta-c)"><image href="/brand/alex_bust.jpg" x="150" y="78" width="580" height="762" preserveAspectRatio="xMidYMid slice" mask="url(#ta-m)" className={speaking ? "alex-speaking" : ""} /></g>
+            <g clipPath="url(#ta-c)"><image href={`${import.meta.env.BASE_URL}brand/alex_bust.jpg`} x="150" y="78" width="580" height="762" preserveAspectRatio="xMidYMid slice" mask="url(#ta-m)" className={speaking ? "alex-speaking" : ""} /></g>
             <path d="M70 120 Q440 50 810 120 Q440 175 70 120 Z" fill="#fff" fillOpacity="0.55" stroke="url(#ta-g)" strokeWidth="6" />
             <path d="M70 120 Q440 50 810 120 L650 840 L230 840 Z" fill="none" stroke="url(#ta-g)" strokeWidth="12" strokeLinejoin="round" />
             <rect x="170" y="858" width="540" height="64" rx="20" fill="#fff" stroke="url(#ta-g)" strokeWidth="6" />
@@ -181,7 +181,7 @@ export function TalkToAlexPage({ calls }: { calls: CallCard[] }) {
               {[24, 36, 48, 36, 24, 12].map((h, i) => <rect key={i} x={384 + i * 20} y={890 - h / 2} width="10" height={h} rx="5" />)}
             </g>
           </svg>
-          <p className="alex-state">{listening ? "Listening…" : busy ? "Thinking…" : speaking ? "Speaking" : "Hi, I'm Alex. Ask me anything about your loan call."}</p>
+          <p className="alex-state">{listening ? "Listening…" : busy ? "Thinking…" : speaking ? "Speaking" : isPublicDemo ? "Hi, I'm Alex. Try a sample question." : "Hi, I'm Alex. Ask me anything about your loan call."}</p>
         </div>
 
         <div className="alex-panels">
@@ -205,7 +205,7 @@ export function TalkToAlexPage({ calls }: { calls: CallCard[] }) {
                 <div className="alex-tag"><Volume2 size={16} /> ALEX SAYS ALOUD {speaking ? <span className="alex-mini-wave"><i /><i /><i /><i /><i /></span> : null}</div>
                 {heard ? <p className="alex-heard">“{heard}”</p> : null}
                 <p>{insight.answer}</p>
-                {insight.handoff ? <p className="alex-handoff"><PhoneForwarded size={16} /> Handoff demonstration</p> : null}
+                {insight.handoff ? <p className="alex-handoff"><PhoneForwarded size={16} /> {insight.demo ? "Handoff demonstration" : "Human handoff requested · context passed to the specialist"}</p> : null}
               </div>
 
               {insight.guardrail ? (
@@ -253,7 +253,7 @@ export function TalkToAlexPage({ calls }: { calls: CallCard[] }) {
         <button type="button" className="chip" onClick={() => insight?.a && say(`Do this: ${insight.a.name}.`)} disabled={!insight?.a}>Point · select</button>
         <button type="button" className="chip v" onClick={() => setShowEvidence(true)} disabled={!insight?.a}>“Show evidence”</button>
         <button type="button" className="chip v" onClick={stopAll}><Square size={12} /> “Stop”</button>
-        <span className="alex-note">{insight?.demo ? "Local demo: illustrative responses only; no SPS model or real call data is used." : "When connected to the SPS study, rates are the share of SPS calls (Jan–Mar 2026) that resolved."} The buttons remain available alongside camera and voice controls.</span>
+        <span className="alex-note">{isPublicDemo || insight?.demo ? "Demo responses are illustrative." : "When connected to the SPS study, rates are the share of SPS calls (Jan–Mar 2026) that resolved."} The buttons remain available alongside camera and voice controls.</span>
       </section>
       <AlexGestureCamera onGesture={(gesture) => {
         if (gesture === "Open_Palm") stopAll();

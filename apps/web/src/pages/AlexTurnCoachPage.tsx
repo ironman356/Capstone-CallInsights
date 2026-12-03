@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Bot, CheckCircle2, Lightbulb, MessageSquare, RotateCcw, Send, ThumbsDown, ThumbsUp, UserRound } from "lucide-react";
-import { api } from "../api";
+import { api, isPublicDemo } from "../api";
 import type { CoachLabel, CoachMeta, CoachRecommendation, CoachTurn } from "../coachTypes";
 import "./alexTurnCoach.css";
 
@@ -71,28 +71,29 @@ export default function AlexTurnCoachPage() {
   }
 
   const nextBest = rec?.do.find((item) => !item.already_used);
+  const demo = isPublicDemo || meta?.demo;
 
   return (
     <div className="coach-page">
       <div className="model-hero panel-card">
         <div>
-          <p className="section-kicker">Alex turn coach · {meta?.demo ? "synthetic local demonstration" : "real SPS calls"}</p>
+          <p className="section-kicker">Alex turn coach · {demo ? "synthetic demo" : "real SPS calls"}</p>
           <h3>What should the agent do next to get this call resolved?</h3>
           <p>
-            {meta?.demo ? "Local demo mode uses simple illustrative rules and made-up dialogue. It does not run the SPS model or provide measured recommendations." : <>On every customer turn the coach detects the issue mix from the customer's words, then suggests the behaviors that were linked to
+            {demo ? "Try the sample dialogue to see how the coach matches an issue and suggests the agent’s next line." : <>On every customer turn the coach detects the issue mix from the customer's words, then suggests the behaviors that were linked to
             resolution for that mix in {meta ? "10,000" : "the"} SPS calls (found in Jan–Feb, checked again on March). Behavior groups were
             discovered by {meta?.grouping ? `${meta.grouping.approach.replace("_", " + ")} (K=${meta.grouping.k})` : "clustering"}; names come from the
             internal GPU LLM. These are associations adjusted for agent, issue and call difficulty, not proven causes.</>}
           </p>
         </div>
-        <div className="coach-label-toggle" role="group" aria-label="Outcome label">
+        {!demo ? <div className="coach-label-toggle" role="group" aria-label="Outcome label">
           <span>Outcome label</span>
           {(["llm", "observed"] as CoachLabel[]).map((key) => (
             <button key={key} type="button" className={label === key ? "active" : ""} onClick={() => setLabel(key)}>
               {key === "llm" ? "GPU LLM judge" : "Observed (SPS summary)"}
             </button>
           ))}
-        </div>
+        </div> : null}
       </div>
 
       <div className="coach-grid">
@@ -137,7 +138,7 @@ export default function AlexTurnCoachPage() {
             <Lightbulb size={19} />
           </div>
           {error ? <p className="coach-error">{error}</p> : null}
-          {!rec && !error ? <p className="coach-muted">Add a customer turn to get a recommendation. The first request loads the models (~20 s).</p> : null}
+          {!rec && !error ? <p className="coach-muted">{demo ? "Add a sample customer turn to see a suggested response." : "Add a customer turn to get a recommendation. The first request loads the models (~20 s)."}</p> : null}
           {rec ? (
             <>
               <div className="coach-issues">
