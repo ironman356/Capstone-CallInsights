@@ -10,6 +10,7 @@ import "./talkToAlex.css";
    ("show evidence", raise-hand button). Speech uses the browser's built-in Web Speech API (Chrome / Edge). */
 
 type Insight = {
+  demo?: boolean;
   issue: string;
   a: { name: string; rate: number | null; n: number } | null;
   b: { name: string; rate: number | null; n: number } | null;
@@ -86,6 +87,15 @@ export function TalkToAlexPage({ calls }: { calls: CallCard[] }) {
     setHeard(q);
     try {
       const rec = await api.coachRecommend([{ speaker: "Customer", text: q }], "llm");
+      if (rec.demo) {
+        const handoff = HANDOFF.test(q);
+        const answer = handoff
+          ? "This is a simulated handoff. In a real deployment, a supervisor would receive the call context."
+          : `This is a local demonstration. For ${rec.detected_issues[0]?.name.toLowerCase() ?? "this question"}, an illustrative next step is to clarify the request and explain the next action. ${rec.suggested_line ?? ""}`;
+        setInsight({ demo: true, issue: rec.detected_issues[0]?.name ?? "Demo", a: null, b: null, evidence: [], guardrail: null, handoff, answer });
+        say(answer);
+        return;
+      }
       const top = rec.detected_issues[0];
       const issueName = top?.name ?? "this issue";
       const inIssue = calls.filter((c) => (c.issues ?? [c.issue]).some((name) => name === issueName || name.startsWith(`${issueName} (`)));
@@ -190,7 +200,7 @@ export function TalkToAlexPage({ calls }: { calls: CallCard[] }) {
                 <div className="alex-tag"><Volume2 size={16} /> ALEX SAYS ALOUD {speaking ? <span className="alex-mini-wave"><i /><i /><i /><i /><i /></span> : null}</div>
                 {heard ? <p className="alex-heard">“{heard}”</p> : null}
                 <p>{insight.answer}</p>
-                {insight.handoff ? <p className="alex-handoff"><PhoneForwarded size={16} /> Human handoff requested · context passed to the specialist</p> : null}
+                {insight.handoff ? <p className="alex-handoff"><PhoneForwarded size={16} /> Handoff demonstration</p> : null}
               </div>
 
               {insight.guardrail ? (
@@ -237,7 +247,7 @@ export function TalkToAlexPage({ calls }: { calls: CallCard[] }) {
         <button type="button" className="chip" onClick={() => insight?.a && say(`Do this: ${insight.a.name}.`)} disabled={!insight?.a}>Point · select</button>
         <button type="button" className="chip v" onClick={() => setShowEvidence(true)} disabled={!insight?.a}>“Show evidence”</button>
         <button type="button" className="chip v" onClick={stopAll}><Square size={12} /> “Stop”</button>
-        <span className="alex-note">Rates are the share of real SPS calls (Jan–Mar 2026) that resolved. Camera gestures are shown as buttons; voice commands work with Speak.</span>
+        <span className="alex-note">{insight?.demo ? "Local demo: illustrative responses only; no SPS model or real call data is used." : "When connected to the SPS study, rates are the share of SPS calls (Jan–Mar 2026) that resolved."} Camera gestures are shown as buttons; voice commands work with Speak.</span>
       </section>
     </div>
   );

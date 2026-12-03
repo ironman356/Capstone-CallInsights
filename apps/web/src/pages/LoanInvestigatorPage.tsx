@@ -171,6 +171,33 @@ function CallList({ calls, active, onPick }: { calls: InvestigatorCallCard[]; ac
   );
 }
 
+const DEMO_CALLS = [
+  { id: "DEMO-001", issue: "Payment posting", outcome: "Follow-up needed", turns: [
+    { speaker: "Customer", text: "My payment still shows pending. Can you check what happened?" },
+    { speaker: "Agent", text: "I understand the concern. Let me review the payment status and explain the next step." },
+    { speaker: "Customer", text: "Will I be charged a late fee while it is pending?" },
+    { speaker: "Agent", text: "I cannot confirm a fee yet. I will request a review and explain when you can expect an update." },
+  ] },
+  { id: "DEMO-002", issue: "Payoff request", outcome: "Resolved", turns: [
+    { speaker: "Customer", text: "I need a payoff quote for an upcoming closing." },
+    { speaker: "Agent", text: "I can help with that. Let us confirm the account and the date you need the quote." },
+    { speaker: "Customer", text: "The closing is next week." },
+    { speaker: "Agent", text: "I will explain how to request the quote and where you can find it." },
+  ] },
+];
+
+function DemoInvestigator() {
+  const [selected, setSelected] = useState(0);
+  const [turn, setTurn] = useState(0);
+  const call = DEMO_CALLS[selected];
+  return <div className="inv-page">
+    <section className="inv-hero"><p className="inv-kicker">Synthetic local demonstration</p><h2>Explore a sample conversation</h2><p>These fictional calls and illustrative turn markers demonstrate the workflow. They are not SPS records or model predictions.</p></section>
+    <div className="inv-layout"><aside className="inv-side"><div className="inv-card"><h3>Sample calls</h3>{DEMO_CALLS.map((item, index) => <button type="button" className="pill" key={item.id} onClick={() => { setSelected(index); setTurn(0); }}>{item.id} · {item.issue}</button>)}</div></aside>
+      <main className="inv-main"><section className="inv-card"><p className="inv-kicker">{call.id} · {call.outcome}</p><h3>{call.issue}</h3><p className="inv-note">Select a turn to inspect the conversation. No probability, compliance finding, or causal effect is inferred in demo mode.</p><div className="detail-tags">{call.turns.map((_, index) => <button key={index} type="button" className="pill" onClick={() => setTurn(index)} aria-pressed={turn === index}>Turn {index + 1}</button>)}</div></section>
+      <section className="inv-card"><h3>Conversation</h3><ol>{call.turns.map((item, index) => <li key={index}><button type="button" className="pill" onClick={() => setTurn(index)} aria-pressed={turn === index}><strong>{item.speaker}</strong> · {item.text}</button></li>)}</ol></section>
+      <section className="inv-card"><h3>Selected turn {turn + 1}</h3><p><strong>{call.turns[turn].speaker}:</strong> {call.turns[turn].text}</p><p className="inv-note">A supervisor can use this view to review the dialogue and decide what to investigate next.</p></section></main></div></div>;
+}
+
 export function LoanInvestigatorPage() {
   const summaryQuery = useQuery({ queryKey: ["investigator-summary"], queryFn: api.getInvestigatorSummary, staleTime: Infinity });
   const summary = summaryQuery.data;
@@ -212,7 +239,7 @@ export function LoanInvestigatorPage() {
   }
 
   if (summaryQuery.isError) {
-    return <section className="inv-empty"><AlertTriangle /> <p>The investigator needs the real-data study. Run <code>python scripts/run_sps_study.py derail</code> on the SPS laptop.</p></section>;
+    return <DemoInvestigator />;
   }
   if (!summary) return <section className="inv-empty"><p>Loading 10,000 scored calls…</p></section>;
   const m = summary.metrics;
